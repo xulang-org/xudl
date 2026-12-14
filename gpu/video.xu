@@ -1,0 +1,77 @@
+@"github.com/xulang-org/xudl/gpu"
+
+be #"github.com/xulang-org/xudl/backend"
+#errors
+
+pub const EXT_NONE = 0
+pub const EXT_IOSURFACE = 1
+pub const EXT_DMABUF = 2
+pub const EXT_D3D12_RESOURCE = 3
+
+pub const VIDEO_FMT_NV12 = 1
+pub const VIDEO_FMT_P010 = 2
+
+pub struct ExternalImportCaps {
+    pub backend int
+    pub native_kind int
+    pub supports_iosurface bool
+    pub supports_dmabuf bool
+    pub supports_d3d12 bool
+    pub zero_copy_native bool
+    pub staged_import bool
+}
+
+pub struct VideoPlaneDesc {
+    pub format int
+    pub width int
+    pub height int
+    pub bytes_per_row int
+}
+
+pub fn nv12_plane_descs(width int, height int) []VideoPlaneDesc {
+    if width < 2 || height < 2 || (width % 2) != 0 || (height % 2) != 0 {
+        >> errors.new("gpu: NV12 dimensions must be even and >= 2")
+    }
+    << [
+        VideoPlaneDesc{format: R8_UNORM, width: width, height: height, bytes_per_row: width},
+        VideoPlaneDesc{format: RG8_UNORM, width: width / 2, height: height / 2, bytes_per_row: width}
+    ]
+}
+
+pub fn p010_plane_descs(width int, height int) []VideoPlaneDesc {
+    if width < 2 || height < 2 || (width % 2) != 0 || (height % 2) != 0 {
+        >> errors.new("gpu: P010 dimensions must be even and >= 2")
+    }
+    << [
+        VideoPlaneDesc{format: R16_UNORM, width: width, height: height, bytes_per_row: width * 2},
+        VideoPlaneDesc{format: RG16_UNORM, width: width / 2, height: height / 2, bytes_per_row: width * 2}
+    ]
+}
+
+pub fn (d &Device) external_surface_caps() ExternalImportCaps {
+    backend := d.backend() >>>
+    os_id := xu_target_os()
+    $kind := EXT_NONE
+    $has_io := false
+    $has_dma := false
+    $has_d3d := false
+    if backend == be.GPU_BACKEND_METAL && os_id == 0 {
+        kind = EXT_IOSURFACE
+        has_io = true
+    } else if backend == be.GPU_BACKEND_VULKAN && os_id == 1 {
+        kind = EXT_DMABUF
+        has_dma = true
+    } else if backend == be.GPU_BACKEND_D3D12 && os_id == 2 {
+        kind = EXT_D3D12_RESOURCE
+        has_d3d = true
+    }
+    << ExternalImportCaps{
+        backend: backend,
+        native_kind: kind,
+        supports_iosurface: has_io,
+        supports_dmabuf: has_dma,
+        supports_d3d12: has_d3d,
+        zero_copy_native: has_io || has_dma || has_d3d,
+        staged_import: true
+    }
+}

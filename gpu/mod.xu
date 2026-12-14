@@ -1,0 +1,1045 @@
+@"github.com/xulang-org/xudl/gpu"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+win #"github.com/xulang-org/xudl/window"
+#errors
+#ffi
+
+pub const AUTO = be.GPU_BACKEND_AUTO
+pub const METAL = be.GPU_BACKEND_METAL
+pub const VULKAN = be.GPU_BACKEND_VULKAN
+pub const D3D12 = be.GPU_BACKEND_D3D12
+
+pub const SHADER_SPIRV = be.SHADER_FMT_SPIRV
+pub const SHADER_DXBC = be.SHADER_FMT_DXBC
+pub const SHADER_DXIL = be.SHADER_FMT_DXIL
+pub const SHADER_MSL = be.SHADER_FMT_MSL
+pub const SHADER_METALLIB = be.SHADER_FMT_METALLIB
+
+pub const STAGE_VERTEX = be.SHADER_STAGE_VERTEX
+pub const STAGE_FRAGMENT = be.SHADER_STAGE_FRAGMENT
+pub const STAGE_COMPUTE = be.SHADER_STAGE_COMPUTE
+
+pub const BUFFER_VERTEX = be.BUF_VERTEX
+pub const BUFFER_INDEX = be.BUF_INDEX
+pub const BUFFER_INDIRECT = be.BUF_INDIRECT
+pub const BUFFER_GRAPHICS_STORAGE_READ = be.BUF_GRAPHICS_STORAGE_READ
+pub const BUFFER_COMPUTE_STORAGE_READ = be.BUF_COMPUTE_STORAGE_READ
+pub const BUFFER_COMPUTE_STORAGE_WRITE = be.BUF_COMPUTE_STORAGE_WRITE
+
+pub const TEX_SAMPLER = be.TEX_SAMPLER
+pub const TEX_COLOR_TARGET = be.TEX_COLOR_TARGET
+pub const TEX_DEPTH_STENCIL_TARGET = be.TEX_DEPTH_STENCIL_TARGET
+pub const TEX_GRAPHICS_STORAGE_READ = be.TEX_GRAPHICS_STORAGE_READ
+pub const TEX_COMPUTE_STORAGE_READ = be.TEX_COMPUTE_STORAGE_READ
+pub const TEX_COMPUTE_STORAGE_WRITE = be.TEX_COMPUTE_STORAGE_WRITE
+
+pub const PRESENT_VSYNC = be.PRESENT_VSYNC
+pub const PRESENT_IMMEDIATE = be.PRESENT_IMMEDIATE
+pub const PRESENT_MAILBOX = be.PRESENT_MAILBOX
+
+pub const LOAD_LOAD = be.LOAD_OP_LOAD
+pub const LOAD_CLEAR = be.LOAD_OP_CLEAR
+pub const LOAD_DONT_CARE = be.LOAD_OP_DONT_CARE
+pub const STORE_STORE = be.STORE_OP_STORE
+pub const STORE_DONT_CARE = be.STORE_OP_DONT_CARE
+
+pub const CMP_NEVER = be.CMP_NEVER
+pub const CMP_LESS = be.CMP_LESS
+pub const CMP_EQUAL = be.CMP_EQUAL
+pub const CMP_LESS_OR_EQUAL = be.CMP_LESS_OR_EQUAL
+pub const CMP_GREATER = be.CMP_GREATER
+pub const CMP_NOT_EQUAL = be.CMP_NOT_EQUAL
+pub const CMP_GREATER_OR_EQUAL = be.CMP_GREATER_OR_EQUAL
+pub const CMP_ALWAYS = be.CMP_ALWAYS
+
+pub const PRIM_TRIANGLE_LIST = be.PRIM_TRIANGLE_LIST
+pub const PRIM_TRIANGLE_STRIP = be.PRIM_TRIANGLE_STRIP
+pub const PRIM_LINE_LIST = be.PRIM_LINE_LIST
+pub const PRIM_LINE_STRIP = be.PRIM_LINE_STRIP
+pub const PRIM_POINT_LIST = be.PRIM_POINT_LIST
+
+pub const CULL_NONE = be.CULL_NONE
+pub const CULL_FRONT = be.CULL_FRONT
+pub const CULL_BACK = be.CULL_BACK
+pub const FRONT_CCW = be.FRONT_CCW
+pub const FRONT_CW = be.FRONT_CW
+
+pub const VTX_F32 = be.VTX_F32
+pub const VTX_F32X2 = be.VTX_F32X2
+pub const VTX_F32X3 = be.VTX_F32X3
+pub const VTX_F32X4 = be.VTX_F32X4
+pub const VTX_U32 = be.VTX_U32
+pub const VTX_U32X2 = be.VTX_U32X2
+pub const VTX_U32X3 = be.VTX_U32X3
+pub const VTX_U32X4 = be.VTX_U32X4
+pub const VTX_U8X4_NORM = be.VTX_U8X4_NORM
+
+pub const BLEND_NONE = be.BLEND_NONE
+pub const BLEND_ALPHA = be.BLEND_ALPHA
+pub const BLEND_PREMULTIPLIED = be.BLEND_PREMULTIPLIED
+pub const BLEND_ADDITIVE = be.BLEND_ADDITIVE
+
+pub const FILTER_NEAREST = be.FILTER_NEAREST
+pub const FILTER_LINEAR = be.FILTER_LINEAR
+pub const ADDR_REPEAT = be.ADDR_REPEAT
+pub const ADDR_MIRRORED_REPEAT = be.ADDR_MIRRORED_REPEAT
+pub const ADDR_CLAMP_TO_EDGE = be.ADDR_CLAMP_TO_EDGE
+
+pub struct DeviceOptions {
+    pub backend int
+    pub debug bool
+    pub shader_formats int
+    pub headless bool
+}
+
+pub struct Texture2DDesc {
+    pub format int
+    pub width int
+    pub height int
+    pub levels int
+    pub usage int
+}
+
+pub struct Texture3DDesc {
+    pub format int
+    pub width int
+    pub height int
+    pub depth int
+    pub levels int
+    pub usage int
+}
+
+pub struct TextureArrayDesc {
+    pub format int
+    pub width int
+    pub height int
+    pub layers int
+    pub levels int
+    pub usage int
+}
+
+pub struct TextureCubeDesc {
+    pub format int
+    pub size int
+    pub levels int
+    pub usage int
+}
+
+pub struct SamplerDesc {
+    pub min_filter int
+    pub mag_filter int
+    pub mip_filter int
+    pub address_u int
+    pub address_v int
+    pub address_w int
+    pub min_lod f64
+    pub max_lod f64
+}
+
+pub struct ShaderDesc {
+    pub stage int
+    pub format int
+    pub entrypoint string
+    pub code []u8
+    pub num_samplers int
+    pub num_storage_textures int
+    pub num_storage_buffers int
+    pub num_uniform_buffers int
+}
+
+pub struct VertexBufferDesc {
+    pub slot int
+    pub pitch int
+    pub instance_step bool
+}
+
+pub struct VertexAttrDesc {
+    pub location int
+    pub buffer_slot int
+    pub format int
+    pub offset int
+}
+
+pub struct ColorTargetDesc {
+    pub format int
+    pub blend_mode int
+}
+
+pub struct GraphicsPipelineDesc {
+    pub vertex_shader int
+    pub fragment_shader int
+    pub vertex_buffers []VertexBufferDesc
+    pub vertex_attrs []VertexAttrDesc
+    pub color_targets []ColorTargetDesc
+    pub has_depth bool
+    pub depth_format int
+    pub depth_test bool
+    pub depth_write bool
+    pub depth_compare int
+    pub topology int
+    pub cull_mode int
+    pub front_face int
+}
+
+pub struct ColorTargetInfo {
+    pub texture_id int
+    pub mip int
+    pub layer_or_depth int
+    pub load_op int
+    pub store_op int
+    pub clear_r f64
+    pub clear_g f64
+    pub clear_b f64
+    pub clear_a f64
+}
+
+pub struct DepthTargetInfo {
+    pub texture_id int
+    pub load_op int
+    pub store_op int
+    pub clear_depth f64
+}
+
+pub struct Stats {
+    pub buffer_count int
+    pub buffer_bytes int
+    pub texture_count int
+    pub texture_bytes int
+    pub sampler_count int
+    pub shader_count int
+    pub pipeline_count int
+    pub compute_pipeline_count int
+    pub encoder_count int
+    pub swapchain_count int
+    pub submission_count int
+}
+
+pub struct Device { handle int }
+pub struct Buffer { owner int
+    handle int
+    pub bytes int }
+pub struct TransferBuffer { owner int
+    handle int
+    pub bytes int }
+pub struct Texture { owner int
+    handle int
+    pub format int
+    pub width int
+    pub height int
+    pub layers int
+    pub levels int }
+pub struct Texture3D { owner int
+    handle int
+    pub format int
+    pub width int
+    pub height int
+    pub depth int
+    pub levels int }
+pub struct Sampler { owner int
+    handle int }
+pub struct Shader { owner int
+    handle int }
+pub struct GraphicsPipeline { owner int
+    handle int }
+pub struct ComputePipeline { owner int
+    handle int }
+pub struct Swapchain { owner int
+    handle int
+    pub format int }
+pub struct Fence { owner int
+    handle int }
+pub struct Readback { owner int
+    handle int
+    staging int
+    bytes int }
+pub struct CommandEncoder { owner int
+    handle int }
+pub struct CopyPass { owner int
+    cmd int
+    active bool }
+pub struct RenderPass { owner int
+    cmd int
+    active bool }
+pub struct ComputePass { owner int
+    cmd int
+    active bool }
+
+pub fn default_options() DeviceOptions {
+    << DeviceOptions{backend: AUTO, debug: false, shader_formats: 0, headless: false}
+}
+
+pub fn headless_options(backend int, shader_formats int) DeviceOptions {
+    << DeviceOptions{backend: backend, debug: false, shader_formats: shader_formats, headless: true}
+}
+
+pub fn sampler_defaults() SamplerDesc {
+    << SamplerDesc{
+        min_filter: FILTER_LINEAR,
+        mag_filter: FILTER_LINEAR,
+        mip_filter: FILTER_LINEAR,
+        address_u: ADDR_CLAMP_TO_EDGE,
+        address_v: ADDR_CLAMP_TO_EDGE,
+        address_w: ADDR_CLAMP_TO_EDGE,
+        min_lod: 0.0,
+        max_lod: 1000.0
+    }
+}
+
+pub fn pipeline_defaults(color_format int) GraphicsPipelineDesc {
+    << GraphicsPipelineDesc{
+        vertex_shader: 0,
+        fragment_shader: 0,
+        vertex_buffers: []VertexBufferDesc{},
+        vertex_attrs: []VertexAttrDesc{},
+        color_targets: [ColorTargetDesc{format: color_format, blend_mode: BLEND_NONE}],
+        has_depth: false,
+        depth_format: DEPTH32_FLOAT,
+        depth_test: false,
+        depth_write: false,
+        depth_compare: CMP_LESS,
+        topology: PRIM_TRIANGLE_LIST,
+        cull_mode: CULL_NONE,
+        front_face: FRONT_CCW
+    }
+}
+
+pub fn color_target_clear(tex_id int, r f64, g f64, b f64, a f64) ColorTargetInfo {
+    << ColorTargetInfo{
+        texture_id: tex_id, mip: 0, layer_or_depth: 0,
+        load_op: LOAD_CLEAR, store_op: STORE_STORE,
+        clear_r: r, clear_g: g, clear_b: b, clear_a: a
+    }
+}
+
+pub fn is_available(options DeviceOptions) bool {
+    cfg := be.GpuDeviceConfig{
+        backend: options.backend,
+        debug: options.debug,
+        shader_formats: options.shader_formats,
+        headless: options.headless
+    }
+    h := be.be_gpu_open(&cfg)
+    if h <= 0 { << false }
+    _ := be.be_gpu_close(h)
+    << true
+}
+
+pub fn open(options DeviceOptions) Device {
+    cfg := be.GpuDeviceConfig{
+        backend: options.backend,
+        debug: options.debug,
+        shader_formats: options.shader_formats,
+        headless: options.headless
+    }
+    h := core.fail_status("gpu", be.be_gpu_open(&cfg)) >>>
+    << Device{handle: h}
+}
+
+pub fn (d &Device) backend() int {
+    << core.fail_status("gpu", be.be_gpu_backend(d.handle)) >>>
+}
+
+pub fn (d &Device) shader_formats() int {
+    << core.fail_status("gpu", be.be_gpu_shader_formats(d.handle)) >>>
+}
+
+pub fn (d &Device) name() string {
+    << be.be_gpu_device_name(d.handle)
+}
+
+pub fn (d &Device) stats() Stats {
+    s := be.be_gpu_stats(d.handle)
+    << Stats{
+        buffer_count: s.buffer_count,
+        buffer_bytes: s.buffer_bytes,
+        texture_count: s.texture_count,
+        texture_bytes: s.texture_bytes,
+        sampler_count: s.sampler_count,
+        shader_count: s.shader_count,
+        pipeline_count: s.pipeline_count,
+        compute_pipeline_count: s.compute_pipeline_count,
+        encoder_count: s.encoder_count,
+        swapchain_count: s.swapchain_count,
+        submission_count: s.submission_count
+    }
+}
+
+pub fn (d &Device) wait_idle() int {
+    << core.fail_status("gpu", be.be_gpu_wait_idle(d.handle)) >>>
+}
+
+pub fn (d &Device) buffer(bytes int, usage int) Buffer {
+    h := core.fail_status("gpu", be.be_gpu_buffer_create(d.handle, bytes, usage, false)) >>>
+    << Buffer{owner: d.handle, handle: h, bytes: bytes}
+}
+
+pub fn (d &Device) transfer_buffer(bytes int) TransferBuffer {
+    h := core.fail_status("gpu", be.be_gpu_buffer_create(d.handle, bytes, 0, true)) >>>
+    << TransferBuffer{owner: d.handle, handle: h, bytes: bytes}
+}
+
+pub fn (tb &TransferBuffer) write(offset int, src &[]u8) int {
+    if offset < 0 || offset + src.len > tb.bytes {
+        >> errors.new("gpu: transfer buffer write out of bounds")
+    }
+    p := be.be_gpu_transfer_map(tb.owner, tb.handle)
+    if ffi.is_null(p) { >> errors.new("gpu: failed to map transfer buffer") }
+    unsafe {
+        ffi.copy_bytes_to(ffi.offset(p, offset), src, 0, src.len)
+    }
+    _ := be.be_gpu_transfer_unmap(tb.owner, tb.handle)
+    << src.len
+}
+
+pub fn (tb &TransferBuffer) read(offset int, dst $&[]u8) int {
+    if offset < 0 || offset + dst.len > tb.bytes {
+        >> errors.new("gpu: transfer buffer read out of bounds")
+    }
+    p := be.be_gpu_transfer_map(tb.owner, tb.handle)
+    if ffi.is_null(p) { >> errors.new("gpu: failed to map transfer buffer") }
+    unsafe {
+        ffi.copy_bytes_from(dst, 0, ffi.offset(p, offset), dst.len)
+    }
+    _ := be.be_gpu_transfer_unmap(tb.owner, tb.handle)
+    << dst.len
+}
+
+pub fn (d &Device) supports_texture_2d(format int, usage int) bool {
+    << be.be_gpu_supports_texture(d.handle, be.TEX_TYPE_2D, format, usage)
+}
+
+pub fn (d &Device) supports_texture_3d(format int, usage int) bool {
+    << be.be_gpu_supports_texture(d.handle, be.TEX_TYPE_3D, format, usage)
+}
+
+pub fn (d &Device) texture_2d(desc Texture2DDesc) Texture {
+    lay := texture_layout_2d(desc.format, desc.width, desc.height, desc.levels, 1, 1) >>>
+    $mips := desc.levels
+    if mips == 0 { mips = lay.level_count() }
+    bd := be.GpuTextureDesc{
+        tex_type: be.TEX_TYPE_2D, format: desc.format,
+        width: desc.width, height: desc.height, depth_or_layers: 1,
+        levels: mips, usage: desc.usage
+    }
+    h := core.fail_status("gpu", be.be_gpu_texture_create(d.handle, &bd, lay.total_bytes())) >>>
+    << Texture{owner: d.handle, handle: h, format: desc.format, width: desc.width, height: desc.height, layers: 1, levels: mips}
+}
+
+pub fn (d &Device) texture_array(desc TextureArrayDesc) Texture {
+    lay := texture_layout_2d(desc.format, desc.width, desc.height, desc.levels, 1, 1) >>>
+    $mips := desc.levels
+    if mips == 0 { mips = lay.level_count() }
+    bd := be.GpuTextureDesc{
+        tex_type: be.TEX_TYPE_2D_ARRAY, format: desc.format,
+        width: desc.width, height: desc.height, depth_or_layers: desc.layers,
+        levels: mips, usage: desc.usage
+    }
+    h := core.fail_status("gpu", be.be_gpu_texture_create(d.handle, &bd, lay.total_bytes() * desc.layers)) >>>
+    << Texture{owner: d.handle, handle: h, format: desc.format, width: desc.width, height: desc.height, layers: desc.layers, levels: mips}
+}
+
+pub fn (d &Device) texture_cube(desc TextureCubeDesc) Texture {
+    lay := texture_layout_2d(desc.format, desc.size, desc.size, desc.levels, 1, 1) >>>
+    $mips := desc.levels
+    if mips == 0 { mips = lay.level_count() }
+    bd := be.GpuTextureDesc{
+        tex_type: be.TEX_TYPE_CUBE, format: desc.format,
+        width: desc.size, height: desc.size, depth_or_layers: 6,
+        levels: mips, usage: desc.usage
+    }
+    h := core.fail_status("gpu", be.be_gpu_texture_create(d.handle, &bd, lay.total_bytes() * 6)) >>>
+    << Texture{owner: d.handle, handle: h, format: desc.format, width: desc.size, height: desc.size, layers: 6, levels: mips}
+}
+
+pub fn (d &Device) texture_3d(desc Texture3DDesc) Texture3D {
+    lay := texture_layout_3d(desc.format, desc.width, desc.height, desc.depth, desc.levels, 1, 1) >>>
+    $mips := desc.levels
+    if mips == 0 { mips = lay.level_count() }
+    bd := be.GpuTextureDesc{
+        tex_type: be.TEX_TYPE_3D, format: desc.format,
+        width: desc.width, height: desc.height, depth_or_layers: desc.depth,
+        levels: mips, usage: desc.usage
+    }
+    h := core.fail_status("gpu", be.be_gpu_texture_create(d.handle, &bd, lay.total_bytes())) >>>
+    << Texture3D{owner: d.handle, handle: h, format: desc.format, width: desc.width, height: desc.height, depth: desc.depth, levels: mips}
+}
+
+pub fn (t &Texture) id() int { << t.handle }
+pub fn (t &Texture3D) id() int { << t.handle }
+pub fn (b &Buffer) id() int { << b.handle }
+pub fn (s &Sampler) id() int { << s.handle }
+pub fn (sh &Shader) id() int { << sh.handle }
+
+pub fn (d &Device) sampler(desc SamplerDesc) Sampler {
+    bd := be.GpuSamplerDesc{
+        min_filter: desc.min_filter, mag_filter: desc.mag_filter, mip_filter: desc.mip_filter,
+        address_u: desc.address_u, address_v: desc.address_v, address_w: desc.address_w,
+        min_lod: desc.min_lod, max_lod: desc.max_lod
+    }
+    h := core.fail_status("gpu", be.be_gpu_sampler_create(d.handle, &bd)) >>>
+    << Sampler{owner: d.handle, handle: h}
+}
+
+pub fn (d &Device) shader(desc &ShaderDesc) Shader {
+    $code := []u8{}
+    code.reserve(desc.code.len)
+    for i in 0:desc.code.len { code.push(desc.code[i]) }
+    bd := be.GpuShaderDesc{
+        stage: desc.stage, format: desc.format,
+        entrypoint: desc.entrypoint + "", code: code,
+        num_samplers: desc.num_samplers, num_storage_textures: desc.num_storage_textures,
+        num_storage_buffers: desc.num_storage_buffers, num_uniform_buffers: desc.num_uniform_buffers
+    }
+    h := core.fail_status("gpu", be.be_gpu_shader_create(d.handle, &bd)) >>>
+    << Shader{owner: d.handle, handle: h}
+}
+
+pub fn (d &Device) graphics_pipeline(desc &GraphicsPipelineDesc) GraphicsPipeline {
+    $vbs := []be.GpuVertexBufDesc{}
+    for i in 0:desc.vertex_buffers.len {
+        v := &desc.vertex_buffers[i]
+        vbs.push(be.GpuVertexBufDesc{slot: v.slot, pitch: v.pitch, instance_step: v.instance_step})
+    }
+    $vas := []be.GpuVertexAttrDesc{}
+    for i in 0:desc.vertex_attrs.len {
+        a := &desc.vertex_attrs[i]
+        vas.push(be.GpuVertexAttrDesc{location: a.location, buffer_slot: a.buffer_slot, format: a.format, offset: a.offset})
+    }
+    $cts := []be.GpuColorTargetDesc{}
+    for i in 0:desc.color_targets.len {
+        c := &desc.color_targets[i]
+        cts.push(be.GpuColorTargetDesc{format: c.format, blend_mode: c.blend_mode})
+    }
+    bd := be.GpuGraphicsPipelineDesc{
+        vertex_shader: desc.vertex_shader, fragment_shader: desc.fragment_shader,
+        vertex_buffers: vbs, vertex_attrs: vas, color_targets: cts,
+        has_depth: desc.has_depth, depth_format: desc.depth_format,
+        depth_test: desc.depth_test, depth_write: desc.depth_write, depth_compare: desc.depth_compare,
+        topology: desc.topology, cull_mode: desc.cull_mode, front_face: desc.front_face
+    }
+    h := core.fail_status("gpu", be.be_gpu_graphics_pipeline_create(d.handle, &bd)) >>>
+    << GraphicsPipeline{owner: d.handle, handle: h}
+}
+
+pub fn (d &Device) compute_pipeline(shader &Shader) ComputePipeline {
+    h := core.fail_status("gpu", be.be_gpu_compute_pipeline_create(d.handle, shader.handle)) >>>
+    << ComputePipeline{owner: d.handle, handle: h}
+}
+
+pub fn (d &Device) swapchain(target &win.Window, present_mode int) Swapchain {
+    h := core.fail_status("gpu", be.be_gpu_swapchain_open(d.handle, target.id(), present_mode)) >>>
+    fmt := be.be_gpu_swapchain_format(d.handle, h)
+    << Swapchain{owner: d.handle, handle: h, format: fmt}
+}
+
+pub fn (d &Device) command_encoder() CommandEncoder {
+    h := core.fail_status("gpu", be.be_gpu_cmd_begin(d.handle)) >>>
+    << CommandEncoder{owner: d.handle, handle: h}
+}
+
+pub fn (cmd &CommandEncoder) acquire_swapchain(sw &Swapchain) int {
+    << core.fail_status("gpu", be.be_gpu_swapchain_acquire(cmd.owner, sw.handle, cmd.handle)) >>>
+}
+
+pub fn (cmd &CommandEncoder) begin_copy() CopyPass {
+    _ := core.fail_status("gpu", be.be_gpu_copy_begin(cmd.owner, cmd.handle)) >>>
+    << CopyPass{owner: cmd.owner, cmd: cmd.handle, active: true}
+}
+
+pub fn (cp $&CopyPass) copy_buffer(src &Buffer, src_off int, dst &Buffer, dst_off int, bytes int) int {
+    << core.fail_status("gpu", be.be_gpu_copy_buf_to_buf(cp.owner, cp.cmd, src.handle, src_off, dst.handle, dst_off, bytes)) >>>
+}
+
+pub fn (cp $&CopyPass) upload_buffer(xfer &TransferBuffer, xfer_off int, dst &Buffer, dst_off int, bytes int) int {
+    << core.fail_status("gpu", be.be_gpu_copy_buf_to_buf(cp.owner, cp.cmd, xfer.handle, xfer_off, dst.handle, dst_off, bytes)) >>>
+}
+
+pub fn (cp $&CopyPass) download_buffer(src &Buffer, src_off int, xfer &TransferBuffer, xfer_off int, bytes int) int {
+    << core.fail_status("gpu", be.be_gpu_copy_buf_to_buf(cp.owner, cp.cmd, src.handle, src_off, xfer.handle, xfer_off, bytes)) >>>
+}
+
+pub fn (cp $&CopyPass) upload_texture_2d(xfer &TransferBuffer, xfer_off int, row_pitch int, tex &Texture, mip int, layer int) int {
+    lay := texture_layout_2d(tex.format, tex.width, tex.height, tex.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    $bpr := row_pitch
+    if bpr <= 0 { bpr = lv.row_pitch }
+    bpi := bpr * lv.block_rows
+    << core.fail_status("gpu", be.be_gpu_upload_texture(cp.owner, cp.cmd, xfer.handle, xfer_off, bpr, bpi, tex.handle, layer, mip, lv.width, lv.height, 1)) >>>
+}
+
+pub fn (cp $&CopyPass) upload_texture_3d(xfer &TransferBuffer, xfer_off int, tex &Texture3D, mip int) int {
+    lay := texture_layout_3d(tex.format, tex.width, tex.height, tex.depth, tex.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    << core.fail_status("gpu", be.be_gpu_upload_texture(cp.owner, cp.cmd, xfer.handle, xfer_off, lv.row_pitch, lv.slice_bytes, tex.handle, 0, mip, lv.width, lv.height, lv.depth)) >>>
+}
+
+pub fn (cp $&CopyPass) download_texture_2d(tex &Texture, mip int, layer int, xfer &TransferBuffer, xfer_off int) int {
+    lay := texture_layout_2d(tex.format, tex.width, tex.height, tex.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    << core.fail_status("gpu", be.be_gpu_download_texture(cp.owner, cp.cmd, tex.handle, layer, mip, lv.width, lv.height, 1, xfer.handle, xfer_off, lv.row_pitch, lv.size_bytes)) >>>
+}
+
+pub fn (cp $&CopyPass) download_texture_3d(tex &Texture3D, mip int, xfer &TransferBuffer, xfer_off int) int {
+    lay := texture_layout_3d(tex.format, tex.width, tex.height, tex.depth, tex.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    << core.fail_status("gpu", be.be_gpu_download_texture(cp.owner, cp.cmd, tex.handle, 0, mip, lv.width, lv.height, lv.depth, xfer.handle, xfer_off, lv.row_pitch, lv.slice_bytes)) >>>
+}
+
+pub fn (cp $&CopyPass) generate_mips(tex &Texture) int {
+    << core.fail_status("gpu", be.be_gpu_generate_mips(cp.owner, cp.cmd, tex.handle)) >>>
+}
+
+pub fn (cp $&CopyPass) end() int {
+    if !cp.active { << 0 }
+    cp.active = false
+    << core.fail_status("gpu", be.be_gpu_copy_end(cp.owner, cp.cmd)) >>>
+}
+
+pub fn (cmd &CommandEncoder) begin_render(colors &[]ColorTargetInfo, depth_opt &DepthTargetInfo, has_depth bool) RenderPass {
+    $bcols := []be.GpuColorAttachment{}
+    for i in 0:colors.len {
+        c := &colors[i]
+        bcols.push(be.GpuColorAttachment{
+            texture: c.texture_id, mip: c.mip, layer_or_depth: c.layer_or_depth,
+            load_op: c.load_op, store_op: c.store_op,
+            clear_r: c.clear_r, clear_g: c.clear_g, clear_b: c.clear_b, clear_a: c.clear_a
+        })
+    }
+    bdep := be.GpuDepthAttachment{
+        texture: depth_opt.texture_id, load_op: depth_opt.load_op,
+        store_op: depth_opt.store_op, clear_depth: depth_opt.clear_depth
+    }
+    _ := core.fail_status("gpu", be.be_gpu_render_begin(cmd.owner, cmd.handle, &bcols, has_depth, &bdep)) >>>
+    << RenderPass{owner: cmd.owner, cmd: cmd.handle, active: true}
+}
+
+pub fn (rp &RenderPass) bind_pipeline(p &GraphicsPipeline) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_pipeline(rp.owner, rp.cmd, p.handle)) >>>
+}
+
+pub fn (rp &RenderPass) set_viewport(x f64, y f64, w f64, h f64, zmin f64, zmax f64) int {
+    << core.fail_status("gpu", be.be_gpu_render_set_viewport(rp.owner, rp.cmd, x, y, w, h, zmin, zmax)) >>>
+}
+
+pub fn (rp &RenderPass) set_scissor(x int, y int, w int, h int) int {
+    << core.fail_status("gpu", be.be_gpu_render_set_scissor(rp.owner, rp.cmd, x, y, w, h)) >>>
+}
+
+pub fn (rp &RenderPass) bind_vertex_buffer(slot int, buf &Buffer, offset int) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_vertex_buffer(rp.owner, rp.cmd, slot, buf.handle, offset)) >>>
+}
+
+pub fn (rp &RenderPass) bind_index_buffer(buf &Buffer, offset int, index_32 bool) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_index_buffer(rp.owner, rp.cmd, buf.handle, offset, index_32)) >>>
+}
+
+pub fn (rp &RenderPass) bind_vertex_sampler(slot int, tex &Texture, samp &Sampler) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_sampler(rp.owner, rp.cmd, STAGE_VERTEX, slot, tex.handle, samp.handle)) >>>
+}
+
+pub fn (rp &RenderPass) bind_fragment_sampler(slot int, tex &Texture, samp &Sampler) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_sampler(rp.owner, rp.cmd, STAGE_FRAGMENT, slot, tex.handle, samp.handle)) >>>
+}
+
+pub fn (rp &RenderPass) bind_vertex_storage_buffer(slot int, buf &Buffer) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_storage_buffer(rp.owner, rp.cmd, STAGE_VERTEX, slot, buf.handle)) >>>
+}
+
+pub fn (rp &RenderPass) bind_fragment_storage_buffer(slot int, buf &Buffer) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_storage_buffer(rp.owner, rp.cmd, STAGE_FRAGMENT, slot, buf.handle)) >>>
+}
+
+pub fn (rp &RenderPass) bind_vertex_storage_texture(slot int, tex &Texture) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_storage_texture(rp.owner, rp.cmd, STAGE_VERTEX, slot, tex.handle)) >>>
+}
+
+pub fn (rp &RenderPass) bind_fragment_storage_texture(slot int, tex &Texture) int {
+    << core.fail_status("gpu", be.be_gpu_render_bind_storage_texture(rp.owner, rp.cmd, STAGE_FRAGMENT, slot, tex.handle)) >>>
+}
+
+pub fn (rp &RenderPass) push_vertex_uniform(slot int, data &[]u8) int {
+    << core.fail_status("gpu", be.be_gpu_render_push_uniform(rp.owner, rp.cmd, STAGE_VERTEX, slot, data)) >>>
+}
+
+pub fn (rp &RenderPass) push_fragment_uniform(slot int, data &[]u8) int {
+    << core.fail_status("gpu", be.be_gpu_render_push_uniform(rp.owner, rp.cmd, STAGE_FRAGMENT, slot, data)) >>>
+}
+
+pub fn (rp &RenderPass) draw(vertex_count int, first_vertex int) int {
+    << core.fail_status("gpu", be.be_gpu_render_draw(rp.owner, rp.cmd, vertex_count, first_vertex)) >>>
+}
+
+pub fn (rp &RenderPass) draw_indexed(index_count int, first_index int) int {
+    << core.fail_status("gpu", be.be_gpu_render_draw_indexed(rp.owner, rp.cmd, index_count, first_index)) >>>
+}
+
+pub fn (rp &RenderPass) draw_indirect(buf &Buffer, offset int, draw_count int) int {
+    << core.fail_status("gpu", be.be_gpu_render_draw_indirect(rp.owner, rp.cmd, buf.handle, offset, draw_count, false)) >>>
+}
+
+pub fn (rp &RenderPass) draw_indexed_indirect(buf &Buffer, offset int, draw_count int) int {
+    << core.fail_status("gpu", be.be_gpu_render_draw_indirect(rp.owner, rp.cmd, buf.handle, offset, draw_count, true)) >>>
+}
+
+pub fn (rp $&RenderPass) end() int {
+    if !rp.active { << 0 }
+    rp.active = false
+    << core.fail_status("gpu", be.be_gpu_render_end(rp.owner, rp.cmd)) >>>
+}
+
+pub fn (cmd &CommandEncoder) begin_compute() ComputePass {
+    _ := core.fail_status("gpu", be.be_gpu_compute_begin(cmd.owner, cmd.handle)) >>>
+    << ComputePass{owner: cmd.owner, cmd: cmd.handle, active: true}
+}
+
+pub fn (kp &ComputePass) bind_pipeline(p &ComputePipeline) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_pipeline(kp.owner, kp.cmd, p.handle)) >>>
+}
+
+pub fn (kp &ComputePass) bind_sampler(slot int, tex &Texture, samp &Sampler) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_sampler(kp.owner, kp.cmd, slot, tex.handle, samp.handle)) >>>
+}
+
+pub fn (kp &ComputePass) bind_sampler_3d(slot int, tex &Texture3D, samp &Sampler) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_sampler(kp.owner, kp.cmd, slot, tex.handle, samp.handle)) >>>
+}
+
+pub fn (kp &ComputePass) bind_storage_texture(slot int, tex &Texture) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_storage_texture(kp.owner, kp.cmd, slot, tex.handle, -1)) >>>
+}
+
+pub fn (kp &ComputePass) bind_storage_texture_3d(slot int, tex &Texture3D) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_storage_texture(kp.owner, kp.cmd, slot, tex.handle, -1)) >>>
+}
+
+pub fn (kp &ComputePass) bind_storage_buffer(slot int, buf &Buffer) int {
+    << core.fail_status("gpu", be.be_gpu_compute_bind_storage_buffer(kp.owner, kp.cmd, slot, buf.handle, -1)) >>>
+}
+
+pub fn (kp &ComputePass) push_uniform(slot int, data &[]u8) int {
+    << core.fail_status("gpu", be.be_gpu_compute_push_uniform(kp.owner, kp.cmd, slot, data)) >>>
+}
+
+pub fn (kp &ComputePass) dispatch(gx int, gy int, gz int, tx int, ty int, tz int) int {
+    << core.fail_status("gpu", be.be_gpu_compute_dispatch(kp.owner, kp.cmd, gx, gy, gz, tx, ty, tz)) >>>
+}
+
+pub fn (kp &ComputePass) dispatch_indirect(buf &Buffer, offset int, tx int, ty int, tz int) int {
+    << core.fail_status("gpu", be.be_gpu_compute_dispatch_indirect(kp.owner, kp.cmd, buf.handle, offset, tx, ty, tz)) >>>
+}
+
+pub fn (kp $&ComputePass) end() int {
+    if !kp.active { << 0 }
+    kp.active = false
+    << core.fail_status("gpu", be.be_gpu_compute_end(kp.owner, kp.cmd)) >>>
+}
+
+pub fn (cmd $&CommandEncoder) submit() Fence {
+    h := cmd.handle
+    cmd.handle = 0
+    fid := core.fail_status("gpu", be.be_gpu_cmd_submit(cmd.owner, h)) >>>
+    << Fence{owner: cmd.owner, handle: fid}
+}
+
+pub fn (cmd $&CommandEncoder) cancel() int {
+    if cmd.handle == 0 { << 0 }
+    h := cmd.handle
+    cmd.handle = 0
+    << core.fail_status("gpu", be.be_gpu_cmd_cancel(cmd.owner, h)) >>>
+}
+
+// High-level synchronous/async buffer & texture upload/download helpers matching #gpu
+pub fn (d &Device) upload(dst &Buffer, offset int, bytes &[]u8) Fence {
+    $tb := d.transfer_buffer(bytes.len) >>>
+    _ := tb.write(0, bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.upload_buffer(&tb, 0, dst, offset, bytes.len) >>>
+    _ := cp.end() >>>
+    f := cmd.submit() >>>
+    _ := tb.close() >>>
+    << f
+}
+
+pub fn (d &Device) download(src &Buffer, offset int, bytes int) Readback {
+    $tb := d.transfer_buffer(bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.download_buffer(src, offset, &tb, 0, bytes) >>>
+    _ := cp.end() >>>
+    $f := cmd.submit() >>>
+    st_id := tb.handle
+    tb.handle = 0
+    fid := f.handle
+    f.handle = 0
+    << Readback{owner: d.handle, handle: fid, staging: st_id, bytes: bytes}
+}
+
+pub fn (d &Device) upload_texture(dst &Texture, mip int, bytes &[]u8) Fence {
+    lay := texture_layout_2d(dst.format, dst.width, dst.height, dst.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    if bytes.len != lv.size_bytes {
+        >> errors.new("gpu: upload_texture byte length does not match mip layout")
+    }
+    $tb := d.transfer_buffer(bytes.len) >>>
+    _ := tb.write(0, bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.upload_texture_2d(&tb, 0, lv.row_pitch, dst, mip, 0) >>>
+    _ := cp.end() >>>
+    f := cmd.submit() >>>
+    _ := tb.close() >>>
+    << f
+}
+
+pub fn (d &Device) upload_texture_3d(dst &Texture3D, mip int, bytes &[]u8) Fence {
+    lay := texture_layout_3d(dst.format, dst.width, dst.height, dst.depth, dst.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    if bytes.len != lv.size_bytes {
+        >> errors.new("gpu: upload_texture_3d byte length does not match mip layout")
+    }
+    $tb := d.transfer_buffer(bytes.len) >>>
+    _ := tb.write(0, bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.upload_texture_3d(&tb, 0, dst, mip) >>>
+    _ := cp.end() >>>
+    f := cmd.submit() >>>
+    _ := tb.close() >>>
+    << f
+}
+
+pub fn (d &Device) download_texture(src &Texture, mip int) Readback {
+    lay := texture_layout_2d(src.format, src.width, src.height, src.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    $tb := d.transfer_buffer(lv.size_bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.download_texture_2d(src, mip, 0, &tb, 0) >>>
+    _ := cp.end() >>>
+    $f := cmd.submit() >>>
+    st_id := tb.handle
+    tb.handle = 0
+    fid := f.handle
+    f.handle = 0
+    << Readback{owner: d.handle, handle: fid, staging: st_id, bytes: lv.size_bytes}
+}
+
+pub fn (d &Device) download_texture_3d(src &Texture3D, mip int) Readback {
+    lay := texture_layout_3d(src.format, src.width, src.height, src.depth, src.levels, 1, 1) >>>
+    lv := lay.level(mip) >>>
+    $tb := d.transfer_buffer(lv.size_bytes) >>>
+    $cmd := d.command_encoder() >>>
+    $cp := cmd.begin_copy() >>>
+    _ := cp.download_texture_3d(src, mip, &tb, 0) >>>
+    _ := cp.end() >>>
+    $f := cmd.submit() >>>
+    st_id := tb.handle
+    tb.handle = 0
+    fid := f.handle
+    f.handle = 0
+    << Readback{owner: d.handle, handle: fid, staging: st_id, bytes: lv.size_bytes}
+}
+
+pub fn (f &Fence) ready() bool {
+    << be.be_gpu_fence_ready(f.owner, f.handle)
+}
+
+pub fn (f &Fence) wait() int {
+    << core.fail_status("gpu", be.be_gpu_fence_wait(f.owner, f.handle)) >>>
+}
+
+pub fn (rb &Readback) ready() bool {
+    << be.be_gpu_fence_ready(rb.owner, rb.handle)
+}
+
+pub fn (rb &Readback) wait() int {
+    << core.fail_status("gpu", be.be_gpu_fence_wait(rb.owner, rb.handle)) >>>
+}
+
+pub fn (rb &Readback) read(dst $&[]u8) int {
+    if dst.len != rb.bytes { >> errors.new("gpu: Readback.read requires exact destination size") }
+    if rb.staging == 0 { >> errors.new("gpu: readback already closed") }
+    _ := rb.wait() >>>
+    p := be.be_gpu_transfer_map(rb.owner, rb.staging)
+    if ffi.is_null(p) { >> errors.new("gpu: failed to map readback staging buffer") }
+    unsafe {
+        ffi.copy_bytes_from(dst, 0, p, rb.bytes)
+    }
+    _ := be.be_gpu_transfer_unmap(rb.owner, rb.staging)
+    << rb.bytes
+}
+
+// Explicit close + deterministic drop() on all owning resources
+pub fn (b $&Buffer) close() int {
+    if b.handle == 0 { << 0 }
+    h := b.handle
+    b.handle = 0
+    << be.be_gpu_buffer_close(b.owner, h)
+}
+fn (b $&Buffer) drop() {
+    if b.handle > 0 {
+        _ := be.be_gpu_buffer_close(b.owner, b.handle)
+        b.handle = 0
+    }
+}
+
+pub fn (tb $&TransferBuffer) close() int {
+    if tb.handle == 0 { << 0 }
+    h := tb.handle
+    tb.handle = 0
+    << be.be_gpu_buffer_close(tb.owner, h)
+}
+fn (tb $&TransferBuffer) drop() {
+    if tb.handle > 0 {
+        _ := be.be_gpu_buffer_close(tb.owner, tb.handle)
+        tb.handle = 0
+    }
+}
+
+pub fn (t $&Texture) close() int {
+    if t.handle == 0 { << 0 }
+    h := t.handle
+    t.handle = 0
+    << be.be_gpu_texture_close(t.owner, h)
+}
+fn (t $&Texture) drop() {
+    if t.handle > 0 {
+        _ := be.be_gpu_texture_close(t.owner, t.handle)
+        t.handle = 0
+    }
+}
+
+pub fn (t $&Texture3D) close() int {
+    if t.handle == 0 { << 0 }
+    h := t.handle
+    t.handle = 0
+    << be.be_gpu_texture_close(t.owner, h)
+}
+fn (t $&Texture3D) drop() {
+    if t.handle > 0 {
+        _ := be.be_gpu_texture_close(t.owner, t.handle)
+        t.handle = 0
+    }
+}
+
+pub fn (s $&Sampler) close() int {
+    if s.handle == 0 { << 0 }
+    h := s.handle
+    s.handle = 0
+    << be.be_gpu_sampler_close(s.owner, h)
+}
+fn (s $&Sampler) drop() {
+    if s.handle > 0 {
+        _ := be.be_gpu_sampler_close(s.owner, s.handle)
+        s.handle = 0
+    }
+}
+
+pub fn (sh $&Shader) close() int {
+    if sh.handle == 0 { << 0 }
+    h := sh.handle
+    sh.handle = 0
+    << be.be_gpu_shader_close(sh.owner, h)
+}
+fn (sh $&Shader) drop() {
+    if sh.handle > 0 {
+        _ := be.be_gpu_shader_close(sh.owner, sh.handle)
+        sh.handle = 0
+    }
+}
+
+pub fn (p $&GraphicsPipeline) close() int {
+    if p.handle == 0 { << 0 }
+    h := p.handle
+    p.handle = 0
+    << be.be_gpu_pipeline_close(p.owner, h)
+}
+fn (p $&GraphicsPipeline) drop() {
+    if p.handle > 0 {
+        _ := be.be_gpu_pipeline_close(p.owner, p.handle)
+        p.handle = 0
+    }
+}
+
+pub fn (p $&ComputePipeline) close() int {
+    if p.handle == 0 { << 0 }
+    h := p.handle
+    p.handle = 0
+    << be.be_gpu_pipeline_close(p.owner, h)
+}
+fn (p $&ComputePipeline) drop() {
+    if p.handle > 0 {
+        _ := be.be_gpu_pipeline_close(p.owner, p.handle)
+        p.handle = 0
+    }
+}
+
+pub fn (sw $&Swapchain) close() int {
+    if sw.handle == 0 { << 0 }
+    h := sw.handle
+    sw.handle = 0
+    << be.be_gpu_swapchain_close(sw.owner, h)
+}
+fn (sw $&Swapchain) drop() {
+    if sw.handle > 0 {
+        _ := be.be_gpu_swapchain_close(sw.owner, sw.handle)
+        sw.handle = 0
+    }
+}
+
+pub fn (f $&Fence) close() int {
+    if f.handle == 0 { << 0 }
+    h := f.handle
+    f.handle = 0
+    << be.be_gpu_fence_close(f.owner, h)
+}
+fn (f $&Fence) drop() {
+    if f.handle > 0 {
+        _ := be.be_gpu_fence_close(f.owner, f.handle)
+        f.handle = 0
+    }
+}
+
+pub fn (rb $&Readback) close() int {
+    if rb.staging > 0 {
+        _ := be.be_gpu_buffer_close(rb.owner, rb.staging)
+        rb.staging = 0
+    }
+    if rb.handle == 0 { << 0 }
+    h := rb.handle
+    rb.handle = 0
+    << be.be_gpu_fence_close(rb.owner, h)
+}
+fn (rb $&Readback) drop() {
+    if rb.staging > 0 {
+        _ := be.be_gpu_buffer_close(rb.owner, rb.staging)
+        rb.staging = 0
+    }
+    if rb.handle > 0 {
+        _ := be.be_gpu_fence_close(rb.owner, rb.handle)
+        rb.handle = 0
+    }
+}
+
+fn (cmd $&CommandEncoder) drop() {
+    if cmd.handle > 0 {
+        _ := be.be_gpu_cmd_cancel(cmd.owner, cmd.handle)
+        cmd.handle = 0
+    }
+}
+
+pub fn (d $&Device) close() int {
+    if d.handle == 0 { << 0 }
+    h := d.handle
+    d.handle = 0
+    << be.be_gpu_close(h)
+}
+fn (d $&Device) drop() {
+    if d.handle > 0 {
+        _ := be.be_gpu_close(d.handle)
+        d.handle = 0
+    }
+}

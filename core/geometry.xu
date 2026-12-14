@@ -1,0 +1,103 @@
+@"github.com/xulang-org/xudl/core"
+
+pub struct Point {
+    pub x int
+    pub y int
+}
+
+pub struct FPoint {
+    pub x f64
+    pub y f64
+}
+
+pub struct Size {
+    pub width int
+    pub height int
+}
+
+pub struct Rect {
+    pub x int
+    pub y int
+    pub width int
+    pub height int
+}
+
+pub struct FRect {
+    pub x f64
+    pub y f64
+    pub width f64
+    pub height f64
+}
+
+pub struct Insets {
+    pub left int
+    pub top int
+    pub right int
+    pub bottom int
+}
+
+pub struct Color {
+    pub r u8
+    pub g u8
+    pub b u8
+    pub a u8
+}
+
+pub struct FColor {
+    pub r f32
+    pub g f32
+    pub b f32
+    pub a f32
+}
+
+pub fn clamp_i(v int, lo int, hi int) int {
+    if v < lo { << lo }
+    if v > hi { << hi }
+    << v
+}
+
+pub fn clamp_f64(v f64, lo f64, hi f64) f64 {
+    if v < lo { << lo }
+    if v > hi { << hi }
+    << v
+}
+
+pub fn rect_empty(r &Rect) bool {
+    << r.width <= 0 || r.height <= 0
+}
+
+pub fn rect_contains(r &Rect, px int, py int) bool {
+    if r.width <= 0 || r.height <= 0 { << false }
+    << px >= r.x && py >= r.y && px < r.x + r.width && py < r.y + r.height
+}
+
+pub fn rect_intersect(a &Rect, b &Rect) Rect {
+    if a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0 {
+        << Rect{x: 0, y: 0, width: 0, height: 0}
+    }
+    $x0 := a.x
+    if b.x > x0 { x0 = b.x }
+    $y0 := a.y
+    if b.y > y0 { y0 = b.y }
+    ax1 := a.x + a.width
+    bx1 := b.x + b.width
+    $x1 := ax1
+    if bx1 < x1 { x1 = bx1 }
+    ay1 := a.y + a.height
+    by1 := b.y + b.height
+    $y1 := ay1
+    if by1 < y1 { y1 = by1 }
+    if x1 <= x0 || y1 <= y0 {
+        << Rect{x: 0, y: 0, width: 0, height: 0}
+    }
+    << Rect{x: x0, y: y0, width: x1 - x0, height: y1 - y0}
+}
+
+pub fn rgba(r int, g int, b int, a int) Color {
+    << Color{
+        r: u8(clamp_i(r, 0, 255)),
+        g: u8(clamp_i(g, 0, 255)),
+        b: u8(clamp_i(b, 0, 255)),
+        a: u8(clamp_i(a, 0, 255))
+    }
+}

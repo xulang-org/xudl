@@ -1,0 +1,136 @@
+@"github.com/xulang-org/xudl/sys"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+
+pub const THEME_UNKNOWN = be.THEME_UNKNOWN
+pub const THEME_LIGHT = be.THEME_LIGHT
+pub const THEME_DARK = be.THEME_DARK
+
+pub const POWER_UNKNOWN = be.POWER_UNKNOWN
+pub const POWER_ON_BATTERY = be.POWER_ON_BATTERY
+pub const POWER_NO_BATTERY = be.POWER_NO_BATTERY
+pub const POWER_CHARGING = be.POWER_CHARGING
+pub const POWER_CHARGED = be.POWER_CHARGED
+
+pub const MSG_INFO = 0
+pub const MSG_WARNING = 1
+pub const MSG_ERROR = 2
+
+pub struct DisplayInfo {
+    pub id int
+    pub name string
+    pub x int
+    pub y int
+    pub width int
+    pub height int
+    pub work_x int
+    pub work_y int
+    pub work_width int
+    pub work_height int
+    pub scale f64
+    pub primary bool
+}
+
+pub struct PowerInfo {
+    pub state int
+    pub percent int
+    pub seconds_left int
+}
+
+pub struct MessageBoxOptions {
+    pub title string
+    pub message string
+    pub level int
+    pub buttons []string
+}
+
+pub struct FileDialogOptions {
+    pub title string
+    pub default_dir string
+    pub default_name string
+    pub allow_multiple bool
+    pub pick_folders bool
+}
+
+pub fn displays() []DisplayInfo {
+    raw := be.be_sys_displays()
+    $out := []DisplayInfo{}
+    for i in 0:raw.len {
+        d := &raw[i]
+        out.push(DisplayInfo{
+            id: d.id, name: d.name + "",
+            x: d.x, y: d.y, width: d.width, height: d.height,
+            work_x: d.work_x, work_y: d.work_y, work_width: d.work_width, work_height: d.work_height,
+            scale: d.scale, primary: d.primary
+        })
+    }
+    << out
+}
+
+pub fn power_info() PowerInfo {
+    p := be.be_sys_power_info()
+    << PowerInfo{state: p.state, percent: p.percent, seconds_left: p.seconds_left}
+}
+
+pub fn system_theme() int {
+    << be.be_sys_theme()
+}
+
+pub fn system_locale() string {
+    << be.be_sys_locale()
+}
+
+pub fn message_box(opts &MessageBoxOptions) int {
+    $btns := []string{}
+    for i in 0:opts.buttons.len { btns.push(opts.buttons[i] + "") }
+    bd := be.MessageBoxDesc{
+        title: opts.title + "",
+        message: opts.message + "",
+        level: opts.level,
+        buttons: btns
+    }
+    << core.fail_status("sys", be.be_sys_message_box(&bd)) >>>
+}
+
+pub fn open_file_dialog(opts &FileDialogOptions) []string {
+    bd := be.FileDialogDesc{
+        title: opts.title + "",
+        default_dir: opts.default_dir + "",
+        default_name: opts.default_name + "",
+        allow_multiple: opts.allow_multiple,
+        pick_folders: false,
+        is_save: false
+    }
+    << be.be_sys_file_dialog(&bd)
+}
+
+pub fn save_file_dialog(opts &FileDialogOptions) string {
+    bd := be.FileDialogDesc{
+        title: opts.title + "",
+        default_dir: opts.default_dir + "",
+        default_name: opts.default_name + "",
+        allow_multiple: false,
+        pick_folders: false,
+        is_save: true
+    }
+    res := be.be_sys_file_dialog(&bd)
+    if res.len == 0 { << "" }
+    << res[0]
+}
+
+pub fn pick_folder_dialog(opts &FileDialogOptions) []string {
+    bd := be.FileDialogDesc{
+        title: opts.title + "",
+        default_dir: opts.default_dir + "",
+        default_name: "",
+        allow_multiple: opts.allow_multiple,
+        pick_folders: true,
+        is_save: false
+    }
+    << be.be_sys_file_dialog(&bd)
+}
+
+pub fn open_url(url string) int {
+    << core.fail_status("sys", be.be_sys_open_url(url)) >>>
+}

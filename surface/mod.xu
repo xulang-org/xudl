@@ -1,0 +1,86 @@
+@"github.com/xulang-org/xudl/surface"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+win #"github.com/xulang-org/xudl/window"
+#errors
+
+pub struct SoftwareSurface {
+    pub width int
+    pub height int
+    pub pixels []u8
+}
+
+pub fn new(width int, height int) SoftwareSurface {
+    if width < 1 || height < 1 || width > 16384 || height > 16384 {
+        >> errors.new("surface: invalid dimensions")
+    }
+    $px := []u8{}
+    px.resize_zero(width * height * 4)
+    << SoftwareSurface{width: width, height: height, pixels: px}
+}
+
+pub fn (s $&SoftwareSurface) resize(width int, height int) int {
+    if width < 1 || height < 1 || width > 16384 || height > 16384 {
+        >> errors.new("surface: invalid resize dimensions")
+    }
+    if s.width == width && s.height == height { << 0 }
+    $px := []u8{}
+    px.resize_zero(width * height * 4)
+    s.width = width
+    s.height = height
+    s.pixels = px
+    << 0
+}
+
+pub fn (s $&SoftwareSurface) clear(color core.Color) {
+    $i := 0
+    total := s.width * s.height * 4
+    while i + 3 < total {
+        s.pixels[i] = color.r
+        s.pixels[i + 1] = color.g
+        s.pixels[i + 2] = color.b
+        s.pixels[i + 3] = color.a
+        i += 4
+    }
+}
+
+pub fn (s $&SoftwareSurface) set_pixel(x int, y int, color core.Color) {
+    if x < 0 || y < 0 || x >= s.width || y >= s.height { << }
+    off := (y * s.width + x) * 4
+    s.pixels[off] = color.r
+    s.pixels[off + 1] = color.g
+    s.pixels[off + 2] = color.b
+    s.pixels[off + 3] = color.a
+}
+
+pub fn (s $&SoftwareSurface) fill_rect(rect &core.Rect, color core.Color) {
+    clipped := core.rect_intersect(rect, &core.Rect{x: 0, y: 0, width: s.width, height: s.height})
+    if core.rect_empty(&clipped) { << }
+    for y in clipped.y:clipped.y + clipped.height {
+        for x in clipped.x:clipped.x + clipped.width {
+            off := (y * s.width + x) * 4
+            s.pixels[off] = color.r
+            s.pixels[off + 1] = color.g
+            s.pixels[off + 2] = color.b
+            s.pixels[off + 3] = color.a
+        }
+    }
+}
+
+pub fn (s $&SoftwareSurface) blit_rgba(src &[]u8, src_w int, src_h int, src_rect &core.Rect, dst_rect &core.Rect) int {
+    << core.blit_rect_rgba8(src, src_w, src_h, src_rect, $&s.pixels, s.width, s.height, dst_rect) >>>
+}
+
+pub fn present_rgba(target &win.Window, pixels &[]u8, width int, height int) int {
+    << core.fail_status("surface", be.be_surface_present_rgba(target.id(), pixels, width, height)) >>>
+}
+
+pub fn (s &SoftwareSurface) present(target &win.Window) int {
+    << present_rgba(target, &s.pixels, s.width, s.height) >>>
+}
+
+pub fn (s &SoftwareSurface) present_dirty(target &win.Window, _dirty &core.Rect) int {
+    // Full frame commit to CALayer/DIB/wl_shm guarantees atomic presentation
+    << present_rgba(target, &s.pixels, s.width, s.height) >>>
+}

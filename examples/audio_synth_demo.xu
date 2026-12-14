@@ -1,0 +1,78 @@
+@main
+
+audio #"github.com/xulang-org/xudl/audio"
+core #"github.com/xulang-org/xudl/core"
+#math
+#os
+
+fn has_smoke_flag() bool {
+    args := os.args()
+    for i in 0:args.len {
+        if args[i] == "--smoke" { << true }
+    }
+    << false
+}
+
+fn run_demo(smoke bool) int {
+    devs := audio.list_devices()
+    println("Audio output devices found: " + str(devs.len))
+    for i in 0:devs.len {
+        println("  - " + devs[i].name + " (default=" + str(devs[i].is_default) + ")")
+    }
+
+    // 1. Test deterministic dummy driver (for headless CI / Nexus audio queue tests)
+    $dum := audio.open_dummy_playback(audio.Spec{sample_rate: 48000, channels: 2, format: audio.FORMAT_PCM16}) >>>
+    assert(dum.driver_name() == "dummy")
+    $pcm_i64 := []int{}
+    for i in 0:960 {
+        v := int(math.sin(f64(i) * 0.08) * 8000.0)
+        pcm_i64.push(v)
+        pcm_i64.push(v)
+    }
+    sub_dum := dum.submit_pcm16_i64(&pcm_i64) >>>
+    assert(sub_dum == 960 && dum.queued_frames() == 960)
+    dum.clear() >>>
+    assert(dum.queued_frames() == 0)
+    dum.close() >>>
+
+    // 2. Test live CoreAudio AudioUnit F32 playback
+    $stream := audio.open_f32_stereo(48000) >>>
+    drv := stream.driver_name() >>>
+    println("Live audio driver: " + drv)
+    assert(drv == "coreaudio")
+
+    $frames := 24000 // 0.5s
+    if smoke { frames = 9600 } // 0.2s
+    $buf := []f32{}
+    buf.reserve(frames * 2)
+    tau := 2.0 * math.pi()
+    for i in 0:frames {
+        t := f64(i) / 48000.0
+        s := f32((math.sin(tau * 440.0 * t) + 0.5 * math.sin(tau * 660.0 * t)) * 0.12)
+        buf.push(s)
+        buf.push(s)
+    }
+    written := stream.submit_f32(&buf) >>>
+    assert(written == frames && stream.queued_frames() == frames)
+    stream.set_gain(0.6) >>>
+    stream.pause(false) >>>
+    core.sleep_ms(120)
+    q_after := stream.queued_frames() >>>
+    println("Queued frames after 120ms playback: " + str(q_after) + " (started at " + str(frames) + ")")
+    assert(q_after < frames)
+    stream.pause(true) >>>
+    stream.clear() >>>
+    assert(stream.queued_frames() == 0)
+    stream.close() >>>
+    println("PASS: M2 audio_synth_demo")
+    << 0
+}
+
+fn main() int {
+    smoke := has_smoke_flag()
+    rc := run_demo(smoke) >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

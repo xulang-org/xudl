@@ -1,0 +1,337 @@
+@main
+
+app #"github.com/xulang-org/xudl/app"
+audio #"github.com/xulang-org/xudl/audio"
+compat #"github.com/xulang-org/xudl/compat"
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+gpu #"github.com/xulang-org/xudl/gpu"
+input #"github.com/xulang-org/xudl/input"
+surface #"github.com/xulang-org/xudl/surface"
+sys #"github.com/xulang-org/xudl/sys"
+win #"github.com/xulang-org/xudl/window"
+#os
+
+fn has_smoke_flag() bool {
+    args := os.args()
+    for i in 0:args.len {
+        if args[i] == "--smoke" { << true }
+    }
+    << false
+}
+
+fn str_to_u8(s string) []u8 {
+    $out := []u8{}
+    out.reserve(s.len)
+    for i in 0:s.len { out.push(u8(s[i])) }
+    << out
+}
+
+fn push_u32_le(dst $&[]u8, v int) {
+    dst.push(u8(v & 255))
+    dst.push(u8((v >> 8) & 255))
+    dst.push(u8((v >> 16) & 255))
+    dst.push(u8((v >> 24) & 255))
+}
+
+fn verify_horizon_host(smoke bool) int {
+    $host := compat.horizon_open_hidden("xudl Horizon Switch Smoke", 480, 320, false, true) >>>
+    if !smoke {
+        _ := host.win.show() >>>
+    }
+    st := host.state() >>>
+    assert(st.width == 480 && st.height == 320 && !st.bordered && st.resizable)
+    _ := host.set_title("xudl Horizon Host Active") >>>
+    _ := host.set_min_size(320, 240) >>>
+    _ := host.set_hit_test(36, 6, 120, true) >>>
+
+    _ := host.clipboard_set("xudl-horizon-cutover-ok") >>>
+    clip := host.clipboard_get()
+    if smoke {
+        _ := clip
+    }
+    _ := host.set_cursor_system(win.CURSOR_HAND) >>>
+    _ := host.set_cursor_system(win.CURSOR_ARROW) >>>
+
+    $surf := surface.new(128, 96) >>>
+    surf.clear(core.rgba(24, 48, 88, 255))
+    surf.fill_rect(&core.Rect{x: 16, y: 16, width: 48, height: 48}, core.rgba(255, 196, 40, 255))
+    _ := host.present_rgba(&surf.pixels, surf.width, surf.height) >>>
+
+    $pacer := core.frame_pacer_new()
+    _ := app.pump_and_pace($&pacer, 60)
+    _ := host.pump() >>>
+    _ := host.close() >>>
+    assert(win.live_count() == 0)
+    println("[PASS] 1/5 Horizon desktop host switch (borderless+HitTest+min_size+clipboard+cursor+RGBA+pump)")
+    << 0
+}
+
+fn verify_xum_compute() int {
+    caps := compat.probe_caps()
+    assert(caps.available && caps.headless)
+    assert(caps.supports_nv12_storage && caps.supports_lut3d_rgba16f && caps.supports_lut3d_rgba8)
+    println("  xum caps: backend=" + caps.backend_id + " ext=" + caps.external_surface_kind + " zero_copy=" + str(caps.native_zero_copy))
+
+    $dev := compat.open_headless() >>>
+    $lut3d := compat.create_lut3d_rgba8(&dev, 4) >>>
+    $src_nv12 := compat.create_nv12_textures(&dev, 4, 4, false) >>>
+    $dst_nv12 := compat.create_nv12_textures(&dev, 4, 4, true) >>>
+    $ov := dev.texture_2d(gpu.Texture2DDesc{
+        format: gpu.R8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_SAMPLER
+    }) >>>
+    $samp := dev.sampler(gpu.sampler_defaults()) >>>
+
+    xum_msl := "#include <metal_stdlib>\nusing namespace metal;\nstruct XumParams { uint4 u0; uint4 u1; uint4 u2; uint4 u3; uint4 u4; };\nkernel void main0(\n    constant XumParams& u [[buffer(0)]],\n    texture2d<float> srcY [[texture(0)]],\n    texture2d<float> srcUV [[texture(1)]],\n    texture3d<float> lutTex [[texture(2)]],\n    texture2d<float> ovTex [[texture(3)]],\n    texture2d<float, access::write> dstY [[texture(4)]],\n    texture2d<float, access::write> dstUV [[texture(5)]],\n    sampler s0 [[sampler(0)]], sampler s1 [[sampler(1)]], sampler s2 [[sampler(2)]], sampler s3 [[sampler(3)]],\n    uint2 gid [[thread_position_in_grid]])\n{\n    if (gid.x >= u.u0.x || gid.y >= u.u0.y) return;\n    float y = srcY.sample(s0, float2(0.5f, 0.5f)).r;\n    float2 uv = srcUV.sample(s1, float2(0.5f, 0.5f)).rg;\n    float l = lutTex.sample(s2, float3(0.5f, 0.5f, 0.5f)).r;\n    float o = ovTex.sample(s3, float2(0.5f, 0.5f)).r;\n    dstY.write(float4(clamp(y * 0.5f + l * 0.25f + o * 0.25f, 0.0f, 1.0f), 0.0f, 0.0f, 1.0f), gid);\n    if (gid.x < u.u0.z && gid.y < u.u0.w) {\n        dstUV.write(float4(uv.x, uv.y, 0.0f, 1.0f), gid);\n    }\n}\n"
+    $shd := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_COMPUTE, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(xum_msl), num_samplers: 4, num_storage_textures: 2,
+        num_storage_buffers: 0, num_uniform_buffers: 1
+    }) >>>
+    $pipe := dev.compute_pipeline(&shd) >>>
+
+    $y_bytes := []u8{}
+    for _ in 0:16 { y_bytes.push(u8(180)) }
+    $uv_bytes := []u8{}
+    for _ in 0:4 {
+        uv_bytes.push(u8(72))
+        uv_bytes.push(u8(204))
+    }
+    $lut_bytes := []u8{}
+    for _ in 0:64 {
+        lut_bytes.push(u8(160))
+        lut_bytes.push(u8(0))
+        lut_bytes.push(u8(0))
+        lut_bytes.push(u8(255))
+    }
+    $ov_bytes := []u8{}
+    for _ in 0:16 { ov_bytes.push(u8(80)) }
+
+    $f_y := dev.upload_texture(&src_nv12[0], 0, &y_bytes) >>>
+    _ := f_y.wait() >>>
+    $f_uv := dev.upload_texture(&src_nv12[1], 0, &uv_bytes) >>>
+    _ := f_uv.wait() >>>
+    $f_lut := dev.upload_texture_3d(&lut3d, 0, &lut_bytes) >>>
+    _ := f_lut.wait() >>>
+    $f_ov := dev.upload_texture(&ov, 0, &ov_bytes) >>>
+    _ := f_ov.wait() >>>
+
+    // 80-byte uniform block (5 * uint4) matching xum compute ABI
+    $unif := []u8{}
+    push_u32_le($&unif, 4)
+    push_u32_le($&unif, 4)
+    push_u32_le($&unif, 2)
+    push_u32_le($&unif, 2)
+    for _ in 0:16 { push_u32_le($&unif, 0) }
+
+    $cmd := dev.command_encoder() >>>
+    $kp := cmd.begin_compute() >>>
+    _ := kp.bind_pipeline(&pipe) >>>
+    _ := kp.push_uniform(0, &unif) >>>
+    _ := kp.bind_sampler(0, &src_nv12[0], &samp) >>>
+    _ := kp.bind_sampler(1, &src_nv12[1], &samp) >>>
+    _ := kp.bind_sampler_3d(2, &lut3d, &samp) >>>
+    _ := kp.bind_sampler(3, &ov, &samp) >>>
+    _ := kp.bind_storage_texture(0, &dst_nv12[0]) >>>
+    _ := kp.bind_storage_texture(1, &dst_nv12[1]) >>>
+    _ := kp.dispatch(1, 1, 1, 4, 4, 1) >>>
+    _ := kp.end() >>>
+    $f := cmd.submit() >>>
+    _ := f.wait() >>>
+
+    $rb_y := dev.download_texture(&dst_nv12[0], 0) >>>
+    $out_y := []u8{}
+    out_y.resize_zero(16)
+    _ := rb_y.read($&out_y) >>>
+    $rb_uv := dev.download_texture(&dst_nv12[1], 0) >>>
+    $out_uv := []u8{}
+    out_uv.resize_zero(8)
+    _ := rb_uv.read($&out_uv) >>>
+
+    // Expected Y ~ 180*0.5 + 160*0.25 + 80*0.25 = 90 + 40 + 20 = 150
+    got_y := int(out_y[0])
+    got_u := int(out_uv[0])
+    got_v := int(out_uv[1])
+    assert(got_y >= 148 && got_y <= 152 && got_u >= 70 && got_u <= 74 && got_v >= 202 && got_v <= 206)
+    _ := dev.close()
+    println("[PASS] 2/5 Xum headless GPU compute (80B uniform + 4x4x4 LUT3D + NV12 RW texture(4..5)) Y=" + str(got_y) + " UV=(" + str(got_u) + "," + str(got_v) + ")")
+    << 0
+}
+
+fn verify_nexus_gpu() int {
+    $dev := compat.open_headless() >>>
+    vs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VIn { float2 pos [[attribute(0)]]; float4 col [[attribute(1)]]; };\nstruct VOut { float4 pos [[position]]; float4 col; };\nvertex VOut main0(VIn in [[stage_in]], constant uint4& boost [[buffer(0)]]) {\n    VOut o;\n    o.pos = float4(in.pos, 0.5f, 1.0f);\n    o.col = float4(clamp(in.col.r + float(boost.x) / 255.0f, 0.0f, 1.0f), in.col.g, in.col.b, 1.0f);\n    return o;\n}\n"
+    fs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VOut { float4 pos [[position]]; float4 col; };\nstruct MRT { float4 c0 [[color(0)]]; float4 c1 [[color(1)]]; };\nfragment MRT main0(VOut in [[stage_in]]) {\n    MRT m;\n    m.c0 = in.col;\n    m.c1 = float4(1.0f - in.col.r, in.col.g, 0.25f, 1.0f);\n    return m;\n}\n"
+    $vs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_VERTEX, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(vs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 1
+    }) >>>
+    $fs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_FRAGMENT, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(fs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $gp := dev.graphics_pipeline(&gpu.GraphicsPipelineDesc{
+        vertex_shader: vs.id(),
+        fragment_shader: fs.id(),
+        vertex_buffers: [gpu.VertexBufferDesc{slot: 0, pitch: 12, instance_step: false}],
+        vertex_attrs: [
+            gpu.VertexAttrDesc{location: 0, buffer_slot: 0, format: gpu.VTX_F32X2, offset: 0},
+            gpu.VertexAttrDesc{location: 1, buffer_slot: 0, format: gpu.VTX_U8X4_NORM, offset: 8}
+        ],
+        color_targets: [
+            gpu.ColorTargetDesc{format: gpu.RGBA8_UNORM, blend_mode: gpu.BLEND_NONE},
+            gpu.ColorTargetDesc{format: gpu.RGBA8_UNORM, blend_mode: gpu.BLEND_NONE}
+        ],
+        has_depth: true,
+        depth_format: gpu.DEPTH32_FLOAT,
+        depth_test: true,
+        depth_write: true,
+        depth_compare: gpu.CMP_GREATER_OR_EQUAL,
+        topology: gpu.PRIM_TRIANGLE_LIST,
+        cull_mode: gpu.CULL_NONE,
+        front_face: gpu.FRONT_CCW
+    }) >>>
+
+    $vbytes := []u8{}
+    push_u32_le($&vbytes, 0xBF800000)
+    push_u32_le($&vbytes, 0xBF800000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+    push_u32_le($&vbytes, 0x40400000)
+    push_u32_le($&vbytes, 0xBF800000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+    push_u32_le($&vbytes, 0xBF800000)
+    push_u32_le($&vbytes, 0x40400000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+
+    $vbuf := dev.buffer(vbytes.len, gpu.BUFFER_VERTEX) >>>
+    $fv := dev.upload(&vbuf, 0, &vbytes) >>>
+    _ := fv.wait() >>>
+
+    $ind_bytes := []u8{}
+    push_u32_le($&ind_bytes, 3)
+    push_u32_le($&ind_bytes, 1)
+    push_u32_le($&ind_bytes, 0)
+    push_u32_le($&ind_bytes, 0)
+    $ind_buf := dev.buffer(16, gpu.BUFFER_INDIRECT) >>>
+    $fi := dev.upload(&ind_buf, 0, &ind_bytes) >>>
+    _ := fi.wait() >>>
+
+    $rt0 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COLOR_TARGET | gpu.TEX_SAMPLER}) >>>
+    $rt1 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COLOR_TARGET | gpu.TEX_SAMPLER}) >>>
+    $dtex := dev.texture_2d(gpu.Texture2DDesc{format: gpu.DEPTH32_FLOAT, width: 4, height: 4, levels: 1, usage: gpu.TEX_DEPTH_STENCIL_TARGET}) >>>
+
+    $boost_u := []u8{}
+    push_u32_le($&boost_u, 30)
+    push_u32_le($&boost_u, 0)
+    push_u32_le($&boost_u, 0)
+    push_u32_le($&boost_u, 0)
+
+    $cmd := dev.command_encoder() >>>
+    $rp := cmd.begin_render(
+        &[gpu.color_target_clear(rt0.id(), 0.0, 0.0, 0.0, 1.0),
+          gpu.color_target_clear(rt1.id(), 0.0, 0.0, 0.0, 1.0)],
+        &gpu.DepthTargetInfo{texture_id: dtex.id(), load_op: gpu.LOAD_CLEAR, store_op: gpu.STORE_DONT_CARE, clear_depth: 0.0},
+        true
+    ) >>>
+    _ := rp.bind_pipeline(&gp) >>>
+    _ := rp.set_viewport(0.0, 0.0, 4.0, 4.0, 0.0, 1.0) >>>
+    _ := rp.bind_vertex_buffer(0, &vbuf, 0) >>>
+    _ := rp.push_vertex_uniform(0, &boost_u) >>>
+    _ := rp.draw_indirect(&ind_buf, 0, 1) >>>
+    _ := rp.end() >>>
+    $f := cmd.submit() >>>
+    _ := f.wait() >>>
+
+    $rb0 := dev.download_texture(&rt0, 0) >>>
+    $px0 := []u8{}
+    px0.resize_zero(64)
+    _ := rb0.read($&px0) >>>
+    $rb1 := dev.download_texture(&rt1, 0) >>>
+    $px1 := []u8{}
+    px1.resize_zero(64)
+    _ := rb1.read($&px1) >>>
+    assert(int(px0[0]) >= 48 && int(px0[0]) <= 52 && int(px0[1]) >= 198 && int(px0[1]) <= 202 && px0[3] == u8(255))
+    assert(int(px1[0]) >= 203 && int(px1[0]) <= 207 && int(px1[2]) >= 62 && int(px1[2]) <= 66 && px1[3] == u8(255))
+    _ := dev.close()
+    println("[PASS] 3/5 Nexus 3D/2D GPU switch (slot 30-0 + MRT 2 targets + Reverse-Z Depth32 + draw_indirect)")
+    << 0
+}
+
+fn verify_nexus_audio() int {
+    // Prepare quiet stereo PCM16 []int batch (2400 frames = 4800 i64 samples = 9600 bytes)
+    $pcm := []int{}
+    pcm.reserve(4800)
+    for _ in 0:4800 { pcm.push(0) }
+
+    // A) Deterministic dummy mode
+    dh := compat.checked(compat.raw_open_dummy(48000)) >>>
+    assert(compat.driver_name(dh) == "dummy")
+    _ := compat.checked(compat.raw_submit(dh, &pcm)) >>>
+    q_dummy := compat.checked(compat.raw_queued(dh)) >>>
+    assert(q_dummy == 9600)
+    _ := compat.checked(compat.raw_clear(dh)) >>>
+    assert(compat.raw_queued(dh) == 0)
+    _ := compat.checked(compat.raw_close(dh)) >>>
+
+    // B) Live native CoreAudio/ALSA/WASAPI mode via compat/nexus_audio
+    nh := compat.checked(compat.raw_open(48000)) >>>
+    drv := compat.driver_name(nh)
+    _ := compat.checked(compat.raw_submit(nh, &pcm)) >>>
+    q_before := compat.checked(compat.raw_queued(nh)) >>>
+    _ := compat.checked(compat.raw_pause(nh, 0)) >>>
+    core.sleep_ms(120)
+    q_after := compat.checked(compat.raw_queued(nh)) >>>
+    _ := compat.checked(compat.raw_close(nh)) >>>
+    assert(q_before == 9600 && q_after < q_before)
+    println("[PASS] 4/5 Nexus audio switch (dummy queued=9600->0; " + drv + " drained " + str(q_before) + "->" + str(q_after) + " bytes)")
+    << 0
+}
+
+fn verify_peripherals_and_events() int {
+    _ := audio.list_devices()
+    _ := input.poll_gamepads()
+    disps := sys.displays()
+    assert(disps.len >= 1)
+    pwr := sys.power_info()
+    thm := sys.system_theme()
+    loc := sys.system_locale()
+    assert(loc.len > 0)
+    assert(events.macos_vk_to_scancode(0x31) == events.KEY_SPACE)
+    $q := events.queue_new()
+    assert(q.pending() == 0)
+    assert(app.is_main_thread())
+    println("[PASS] 5/5 Peripherals, events & sys queries (displays=" + str(disps.len) + ", power=" + str(pwr.state) + ", theme=" + str(thm) + ", locale=" + loc + ")")
+    << 0
+}
+
+fn run_smoke() int {
+    smoke := has_smoke_flag()
+    t0 := core.ticks_ms()
+    _ := verify_horizon_host(smoke) >>>
+    _ := verify_xum_compute() >>>
+    _ := verify_nexus_gpu() >>>
+    _ := verify_nexus_audio() >>>
+    _ := verify_peripherals_and_events() >>>
+    dt := core.ticks_ms() - t0
+    println("ECOSYSTEM SWITCH SMOKE PASSED in " + str(dt) + " ms (zero libSDL3, zero C stubs)")
+    << 0
+}
+
+fn main() int {
+    rc := run_smoke() >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

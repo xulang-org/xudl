@@ -1,0 +1,276 @@
+@"github.com/xulang-org/xudl/window"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+#errors
+
+pub const CURSOR_ARROW = be.CURSOR_ARROW
+pub const CURSOR_IBEAM = be.CURSOR_IBEAM
+pub const CURSOR_WAIT = be.CURSOR_WAIT
+pub const CURSOR_CROSSHAIR = be.CURSOR_CROSSHAIR
+pub const CURSOR_HAND = be.CURSOR_HAND
+pub const CURSOR_RESIZE_EW = be.CURSOR_RESIZE_EW
+pub const CURSOR_RESIZE_NS = be.CURSOR_RESIZE_NS
+pub const CURSOR_RESIZE_NWSE = be.CURSOR_RESIZE_NWSE
+pub const CURSOR_RESIZE_NESW = be.CURSOR_RESIZE_NESW
+pub const CURSOR_RESIZE_ALL = be.CURSOR_RESIZE_ALL
+pub const CURSOR_NOT_ALLOWED = be.CURSOR_NOT_ALLOWED
+pub const CURSOR_PROGRESS = be.CURSOR_PROGRESS
+
+pub struct Options {
+    pub title string
+    pub width int
+    pub height int
+    pub resizable bool
+    pub high_pixel_density bool
+    pub hidden bool
+    pub borderless bool
+    pub always_on_top bool
+}
+
+pub struct State {
+    pub width int
+    pub height int
+    pub pixel_width int
+    pub pixel_height int
+    pub scale f64
+    pub close_requested bool
+    pub minimized bool
+    pub maximized bool
+    pub visible bool
+    pub focused bool
+    pub bordered bool
+    pub resizable bool
+}
+
+pub struct SafeArea {
+    pub x int
+    pub y int
+    pub width int
+    pub height int
+}
+
+pub struct HitTestMargins {
+    pub titlebar_height int
+    pub resize_border int
+    pub drag_exclude_right int
+    pub enabled bool
+}
+
+pub struct Window {
+    handle int
+}
+
+pub fn default_options(title string, width int, height int) Options {
+    << Options{
+        title: title,
+        width: width,
+        height: height,
+        resizable: true,
+        high_pixel_density: true,
+        hidden: false,
+        borderless: false,
+        always_on_top: false
+    }
+}
+
+pub fn empty_window() Window {
+    << Window{handle: 0}
+}
+
+pub fn open(options &Options) Window {
+    if options.title.len < 1 || options.title.len > 4096 {
+        >> errors.new("window: title must contain 1...4096 bytes")
+    }
+    if options.width < 1 || options.height < 1 {
+        >> errors.new("window: dimensions must be positive")
+    }
+    $flags := 0
+    if options.resizable { flags = flags | be.WIN_FLAG_RESIZABLE }
+    if options.high_pixel_density { flags = flags | be.WIN_FLAG_HIGH_DPI }
+    if options.hidden { flags = flags | be.WIN_FLAG_HIDDEN }
+    if options.borderless { flags = flags | be.WIN_FLAG_BORDERLESS }
+    if options.always_on_top { flags = flags | be.WIN_FLAG_ALWAYS_ON_TOP }
+    cfg := be.WindowConfig{
+        title: options.title + "",
+        width: options.width,
+        height: options.height,
+        flags: flags
+    }
+    handle := core.fail_status("window", be.be_window_open(&cfg)) >>>
+    << Window{handle: handle}
+}
+
+pub fn pump() int {
+    << core.fail_status("window", be.be_window_pump()) >>>
+}
+
+pub fn live_count() int {
+    << be.be_window_live_count()
+}
+
+pub fn clipboard_text() string {
+    << be.be_clipboard_get()
+}
+
+pub fn set_clipboard_text(text string) int {
+    << core.fail_status("window", be.be_clipboard_set(text)) >>>
+}
+
+pub fn set_cursor(kind int) int {
+    << core.fail_status("window", be.be_cursor_set_system(kind)) >>>
+}
+
+pub fn set_custom_cursor(pixels &[]u8, width int, height int, hot_x int, hot_y int) int {
+    << core.fail_status("window", be.be_cursor_set_rgba(pixels, width, height, hot_x, hot_y)) >>>
+}
+
+pub fn set_cursor_visible(visible bool) int {
+    << core.fail_status("window", be.be_cursor_set_visible(visible)) >>>
+}
+
+pub fn (w &Window) id() int {
+    << w.handle
+}
+
+pub fn (w &Window) native_view() c_ptr {
+    << be.be_window_native_view(w.handle)
+}
+
+pub fn (w &Window) state() State {
+    core.clear_error()
+    snap := be.be_window_state(w.handle)
+    err := core.take_error()
+    if err.len > 0 { >> errors.new("window: " + err) }
+    << State{
+        width: snap.width,
+        height: snap.height,
+        pixel_width: snap.pixel_width,
+        pixel_height: snap.pixel_height,
+        scale: snap.scale,
+        close_requested: snap.close_requested,
+        minimized: snap.minimized,
+        maximized: snap.maximized,
+        visible: snap.visible,
+        focused: snap.focused,
+        bordered: snap.bordered,
+        resizable: snap.resizable
+    }
+}
+
+pub fn (w &Window) safe_area() SafeArea {
+    r := be.be_window_safe_area(w.handle)
+    << SafeArea{x: r.x, y: r.y, width: r.width, height: r.height}
+}
+
+pub fn (w &Window) pending_events() int {
+    << core.fail_status("window", be.be_window_pending_events(w.handle)) >>>
+}
+
+pub fn (w &Window) poll() events.Event {
+    << be.be_window_poll(w.handle)
+}
+
+pub fn (w &Window) key_down(physical_key int) bool {
+    << be.be_window_key_down(w.handle, physical_key)
+}
+
+pub fn (w &Window) pointer_state() events.PointerState {
+    << be.be_window_pointer_state(w.handle)
+}
+
+pub fn (w &Window) set_title(title string) int {
+    << core.fail_status("window", be.be_window_set_title(w.handle, title)) >>>
+}
+
+pub fn (w &Window) resize(width int, height int) int {
+    << core.fail_status("window", be.be_window_resize(w.handle, width, height)) >>>
+}
+
+pub fn (w &Window) set_min_size(min_w int, min_h int) int {
+    << core.fail_status("window", be.be_window_set_min_size(w.handle, min_w, min_h)) >>>
+}
+
+pub fn (w &Window) set_max_size(max_w int, max_h int) int {
+    << core.fail_status("window", be.be_window_set_max_size(w.handle, max_w, max_h)) >>>
+}
+
+pub fn (w &Window) set_bordered(bordered bool) int {
+    << core.fail_status("window", be.be_window_set_bordered(w.handle, bordered)) >>>
+}
+
+pub fn (w &Window) set_resizable(resizable bool) int {
+    << core.fail_status("window", be.be_window_set_resizable(w.handle, resizable)) >>>
+}
+
+pub fn (w &Window) hide() int { << core.fail_status("window", be.be_window_visibility(w.handle, 0)) >>> }
+pub fn (w &Window) show() int { << core.fail_status("window", be.be_window_visibility(w.handle, 1)) >>> }
+pub fn (w &Window) minimize() int { << core.fail_status("window", be.be_window_visibility(w.handle, 2)) >>> }
+pub fn (w &Window) maximize() int { << core.fail_status("window", be.be_window_visibility(w.handle, 3)) >>> }
+pub fn (w &Window) restore() int { << core.fail_status("window", be.be_window_visibility(w.handle, 4)) >>> }
+pub fn (w &Window) raise() int { << core.fail_status("window", be.be_window_visibility(w.handle, 5)) >>> }
+
+pub fn (w &Window) set_hit_test_margins(margins &HitTestMargins) int {
+    m := be.HitTestMargins{
+        titlebar_height: margins.titlebar_height,
+        resize_border: margins.resize_border,
+        drag_exclude_right: margins.drag_exclude_right,
+        enabled: margins.enabled
+    }
+    << core.fail_status("window", be.be_window_set_hit_test(w.handle, &m)) >>>
+}
+
+pub fn (w &Window) set_live_resize_callback(cb c_ptr, userdata c_ptr) int {
+    << core.fail_status("window", be.be_window_set_live_resize(w.handle, cb, userdata)) >>>
+}
+
+pub fn (w &Window) start_text_input() int {
+    << core.fail_status("window", be.be_window_set_text_input(w.handle, true)) >>>
+}
+
+pub fn (w &Window) stop_text_input() int {
+    << core.fail_status("window", be.be_window_set_text_input(w.handle, false)) >>>
+}
+
+pub fn (w &Window) text_input_active() bool {
+    << be.be_window_text_input_active(w.handle)
+}
+
+pub fn (w &Window) set_text_input_area(x int, y int, width int, height int) int {
+    << core.fail_status("window", be.be_window_set_text_area(w.handle, x, y, width, height)) >>>
+}
+
+pub fn (w &Window) clear_text_input_area() int {
+    << core.fail_status("window", be.be_window_set_text_area(w.handle, 0, 0, 1, 16)) >>>
+}
+
+pub fn (w &Window) set_relative_pointer(enabled bool) int {
+    << core.fail_status("window", be.be_window_set_relative_pointer(w.handle, enabled)) >>>
+}
+
+pub fn (w &Window) relative_pointer() bool {
+    << be.be_window_relative_pointer(w.handle)
+}
+
+pub fn (w &Window) set_pointer_grab(enabled bool) int {
+    << core.fail_status("window", be.be_window_set_pointer_grab(w.handle, enabled)) >>>
+}
+
+pub fn (w &Window) pointer_grab() bool {
+    << be.be_window_pointer_grab(w.handle)
+}
+
+pub fn (w $&Window) close() int {
+    if w.handle == 0 { << 0 }
+    h := w.handle
+    w.handle = 0
+    << core.fail_status("window", be.be_window_close(h)) >>>
+}
+
+fn (w $&Window) drop() {
+    if w.handle > 0 {
+        _ := be.be_window_close(w.handle)
+        w.handle = 0
+    }
+}

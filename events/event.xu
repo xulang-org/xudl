@@ -1,0 +1,306 @@
+@"github.com/xulang-org/xudl/events"
+
+#unicode/utf8
+
+pub const EVENT_NONE = 0
+pub const EVENT_CLOSE_REQUESTED = 1
+pub const EVENT_FOCUS_GAINED = 2
+pub const EVENT_FOCUS_LOST = 3
+pub const EVENT_RESIZED = 4
+pub const EVENT_PIXEL_SIZE_CHANGED = 5
+pub const EVENT_KEY_DOWN = 6
+pub const EVENT_KEY_UP = 7
+pub const EVENT_POINTER_MOVE = 8
+pub const EVENT_POINTER_DOWN = 9
+pub const EVENT_POINTER_UP = 10
+pub const EVENT_WHEEL = 11
+pub const EVENT_TEXT_INPUT = 12
+pub const EVENT_TEXT_EDITING = 13
+pub const EVENT_INPUT_RESET = 14
+pub const EVENT_TOUCH_DOWN = 15
+pub const EVENT_TOUCH_MOVE = 16
+pub const EVENT_TOUCH_UP = 17
+pub const EVENT_TOUCH_CANCEL = 18
+pub const EVENT_SAFE_AREA_CHANGED = 19
+pub const EVENT_BACK_REQUESTED = 20
+pub const EVENT_QUIT = 21
+pub const EVENT_MINIMIZED = 22
+pub const EVENT_MAXIMIZED = 23
+pub const EVENT_RESTORED = 24
+pub const EVENT_EXPOSED = 25
+pub const EVENT_POINTER_ENTER = 26
+pub const EVENT_POINTER_LEAVE = 27
+pub const EVENT_DROP_FILE = 28
+pub const EVENT_GAMEPAD_ADDED = 29
+pub const EVENT_GAMEPAD_REMOVED = 30
+pub const EVENT_GAMEPAD_BUTTON = 31
+pub const EVENT_GAMEPAD_AXIS = 32
+pub const EVENT_DISPLAY_CHANGED = 33
+
+pub const RESET_QUEUE_FULL = 1
+pub const RESET_TEXT_BUDGET = 2
+pub const RESET_INVALID_EVENT = 3
+pub const RESET_ALLOCATION = 4
+pub const RESET_TOUCH_LIMIT = 5
+pub const RESET_APPLICATION_SUSPENDED = 6
+
+pub const MAX_TOUCHES = 10
+pub const QUEUE_CAPACITY = 256
+pub const MAX_TEXT_BYTES = 65536
+pub const MAX_QUEUED_TEXT_BYTES = 262144
+
+pub struct Event {
+    pub kind int
+    pub window_id int
+    pub timestamp_ns int
+    pub device_id int
+    pub physical_key int
+    pub logical_key int
+    pub modifiers int
+    pub repeated bool
+    pub button int
+    pub clicks int
+    pub x f64
+    pub y f64
+    pub dx f64
+    pub dy f64
+    pub width int
+    pub height int
+    pub selection_start int
+    pub selection_length int
+    pub touch_id int
+    pub pressure f64
+    pub text string
+    pub buttons int
+    pub reset_reason int
+}
+
+pub struct PointerState {
+    pub x f64
+    pub y f64
+    pub buttons int
+    pub modifiers int
+}
+
+pub struct TouchPoint {
+    pub active bool
+    pub touch_id int
+    pub x f64
+    pub y f64
+    pub pressure f64
+}
+
+pub fn empty() Event {
+    << Event{
+        kind: EVENT_NONE,
+        window_id: 0,
+        timestamp_ns: 0,
+        device_id: 0,
+        physical_key: KEY_UNKNOWN,
+        logical_key: 0,
+        modifiers: 0,
+        repeated: false,
+        button: 0,
+        clicks: 0,
+        x: 0.0,
+        y: 0.0,
+        dx: 0.0,
+        dy: 0.0,
+        width: 0,
+        height: 0,
+        selection_start: 0,
+        selection_length: 0,
+        touch_id: 0,
+        pressure: 0.0,
+        text: "",
+        buttons: 0,
+        reset_reason: 0
+    }
+}
+
+pub struct Queue {
+    items []Event
+    text_bytes int
+    desync bool
+    keys []bool
+    pointer_x f64
+    pointer_y f64
+    buttons int
+    modifiers int
+    touches []TouchPoint
+}
+
+pub fn queue_new() Queue {
+    $keys := []bool{}
+    for _ in 0:KEY_COUNT { keys.push(false) }
+    $touches := []TouchPoint{}
+    for _ in 0:MAX_TOUCHES {
+        touches.push(TouchPoint{active: false, touch_id: 0, x: 0.0, y: 0.0, pressure: 0.0})
+    }
+    << Queue{
+        items: []Event{},
+        text_bytes: 0,
+        desync: false,
+        keys: keys,
+        pointer_x: 0.0,
+        pointer_y: 0.0,
+        buttons: 0,
+        modifiers: 0,
+        touches: touches
+    }
+}
+
+pub fn (q $&Queue) clear_focus_state() {
+    for i in 0:KEY_COUNT {
+        q.keys[i] = false
+    }
+    q.buttons = 0
+    q.modifiers = 0
+    for i in 0:MAX_TOUCHES {
+        q.touches[i] = TouchPoint{active: false, touch_id: 0, x: 0.0, y: 0.0, pressure: 0.0}
+    }
+}
+
+pub fn (q $&Queue) reset(reason int) {
+    q.items = []Event{}
+    q.text_bytes = 0
+    q.desync = true
+    q.clear_focus_state()
+    $ev := empty()
+    ev.kind = EVENT_INPUT_RESET
+    ev.reset_reason = reason
+    q.items.push(ev)
+}
+
+fn clone_event(ev &Event) Event {
+    << Event{
+        kind: ev.kind,
+        window_id: ev.window_id,
+        timestamp_ns: ev.timestamp_ns,
+        device_id: ev.device_id,
+        physical_key: ev.physical_key,
+        logical_key: ev.logical_key,
+        modifiers: ev.modifiers,
+        repeated: ev.repeated,
+        button: ev.button,
+        clicks: ev.clicks,
+        x: ev.x,
+        y: ev.y,
+        dx: ev.dx,
+        dy: ev.dy,
+        width: ev.width,
+        height: ev.height,
+        selection_start: ev.selection_start,
+        selection_length: ev.selection_length,
+        touch_id: ev.touch_id,
+        pressure: ev.pressure,
+        text: ev.text + "",
+        buttons: ev.buttons,
+        reset_reason: ev.reset_reason
+    }
+}
+
+fn validate_event_text(ev &Event) bool {
+    if ev.text.len == 0 {
+        if ev.kind == EVENT_TEXT_EDITING {
+            << ev.selection_start == 0 && ev.selection_length == 0
+        }
+        << true
+    }
+    if ev.text.len > MAX_TEXT_BYTES { << false }
+    if !utf8.valid(&ev.text) { << false }
+    if ev.kind == EVENT_TEXT_EDITING {
+        codepoints := utf8.rune_count_known_valid(&ev.text)
+        if ev.selection_start < 0 || ev.selection_length < 0 { << false }
+        if ev.selection_start > codepoints || ev.selection_length > codepoints - ev.selection_start {
+            << false
+        }
+    }
+    << true
+}
+
+pub fn (q $&Queue) push(ev &Event) {
+    if ev.kind == EVENT_NONE { << }
+    if q.desync && ev.kind != EVENT_CLOSE_REQUESTED && ev.kind != EVENT_QUIT {
+        <<
+    }
+    if !validate_event_text(ev) {
+        q.reset(RESET_INVALID_EVENT)
+        <<
+    }
+    if ev.text.len > MAX_QUEUED_TEXT_BYTES - q.text_bytes {
+        q.reset(RESET_TEXT_BUDGET)
+        <<
+    }
+    if q.items.len >= QUEUE_CAPACITY {
+        q.reset(RESET_QUEUE_FULL)
+        if ev.kind != EVENT_CLOSE_REQUESTED && ev.kind != EVENT_QUIT { << }
+    }
+
+    // Update live cached input snapshot
+    if ev.kind == EVENT_FOCUS_LOST {
+        q.clear_focus_state()
+    } else if ev.kind == EVENT_KEY_DOWN {
+        q.modifiers = ev.modifiers
+        if ev.physical_key >= 0 && ev.physical_key < KEY_COUNT {
+            if !ev.repeated { q.keys[ev.physical_key] = true }
+        }
+    } else if ev.kind == EVENT_KEY_UP {
+        q.modifiers = ev.modifiers
+        if ev.physical_key >= 0 && ev.physical_key < KEY_COUNT {
+            q.keys[ev.physical_key] = false
+        }
+    } else if ev.kind == EVENT_POINTER_MOVE {
+        q.pointer_x = ev.x
+        q.pointer_y = ev.y
+        q.buttons = ev.buttons
+        q.modifiers = ev.modifiers
+    } else if ev.kind == EVENT_POINTER_DOWN {
+        q.pointer_x = ev.x
+        q.pointer_y = ev.y
+        q.buttons = q.buttons | button_mask(ev.button)
+        q.modifiers = ev.modifiers
+    } else if ev.kind == EVENT_POINTER_UP {
+        q.pointer_x = ev.x
+        q.pointer_y = ev.y
+        q.buttons = q.buttons & ~button_mask(ev.button)
+        q.modifiers = ev.modifiers
+    }
+
+    q.text_bytes += ev.text.len
+    q.items.push(clone_event(ev))
+}
+
+pub fn (q &Queue) pending() int {
+    << q.items.len
+}
+
+pub fn (q $&Queue) poll() Event {
+    if q.items.len == 0 { << empty() }
+    ev := clone_event(&q.items[0])
+    q.text_bytes -= ev.text.len
+    if q.text_bytes < 0 { q.text_bytes = 0 }
+    if ev.kind == EVENT_INPUT_RESET {
+        q.desync = false
+    }
+    $rest := []Event{}
+    for i in 1:q.items.len {
+        rest.push(clone_event(&q.items[i]))
+    }
+    q.items = rest
+    << ev
+}
+
+pub fn (q &Queue) key_down(physical_key int) bool {
+    if physical_key < 0 || physical_key >= KEY_COUNT { << false }
+    << q.keys[physical_key]
+}
+
+pub fn (q &Queue) pointer() PointerState {
+    << PointerState{
+        x: q.pointer_x,
+        y: q.pointer_y,
+        buttons: q.buttons,
+        modifiers: q.modifiers
+    }
+}

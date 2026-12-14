@@ -1,0 +1,145 @@
+@main
+
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+#ffi
+
+fn t_check(name string, cond bool, fails $&int) {
+    if cond {
+        println("[PASS] " + name)
+    } else {
+        println("[FAIL] " + name)
+        *fails += 1
+    }
+}
+
+fn main() int {
+    $fails := 0
+
+    // 1. Geometry
+    r1 := core.Rect{x: 10, y: 20, width: 100, height: 50}
+    r2 := core.Rect{x: 50, y: 30, width: 80, height: 60}
+    inter := core.rect_intersect(&r1, &r2)
+    t_check("rect_contains inside", core.rect_contains(&r1, 10, 20) && core.rect_contains(&r1, 109, 69), $&fails)
+    t_check("rect_contains boundary outside", !core.rect_contains(&r1, 110, 20) && !core.rect_contains(&r1, 10, 70), $&fails)
+    t_check("rect_intersect", inter.x == 50 && inter.y == 30 && inter.width == 60 && inter.height == 40, $&fails)
+
+    // 2. Pixel conversion and blitting
+    $src := [u8(255), u8(10), u8(20), u8(200), u8(1), u8(2), u8(3), u8(4),
+             u8(5), u8(6), u8(7), u8(8), u8(9), u8(10), u8(11), u8(12)]
+    $bgra := [u8(0), u8(0), u8(0), u8(0), u8(0), u8(0), u8(0), u8(0),
+              u8(0), u8(0), u8(0), u8(0), u8(0), u8(0), u8(0), u8(0)]
+    conv_ok := core.convert_rgba8_to_bgra8(&src, $&bgra) >>> (_) { << -1 }
+    t_check("rgba_to_bgra", conv_ok == 4 && bgra[0] == u8(20) && bgra[2] == u8(255) && bgra[3] == u8(200), $&fails)
+
+    $dst := []u8{}
+    dst.resize_zero(4 * 4 * 4)
+    copied := core.blit_rect_rgba8(&src, 2, 2, &core.Rect{x: 0, y: 0, width: 2, height: 2}, $&dst, 4, 4, &core.Rect{x: 1, y: 1, width: 2, height: 2}) >>> (_) { << -1 }
+    off := (1 * 4 + 1) * 4
+    t_check("blit_rect_rgba8 1:1", copied == 4 && dst[off] == u8(255) && dst[off + 1] == u8(10) && dst[off + 2] == u8(20), $&fails)
+
+    // 3. Clock & FramePacer
+    t0 := core.ticks_ns()
+    core.sleep_ms(2)
+    t1 := core.ticks_ns()
+    t_check("clock monotonic", t1 > t0, $&fails)
+
+    // 4. Lock-free SPSC Ring (PCM16 + F32 + wraparound + gain + pause + clear)
+    ring := core.spsc_create(4096, 4, core.RING_FMT_PCM16)
+    t_check("spsc_create non-null", !ffi.is_null(ring), $&fails)
+    unsafe {
+        // Fill 3000 bytes, read 2000 bytes, write 2500 bytes (forces wraparound across 4096 boundary)
+        wbuf := ffi.malloc(3000)
+        rbuf := ffi.calloc(3000)
+        for i in 0:1500 { ffi.write_i16(wbuf, i * 2, i16(1000)) }
+        w1 := core.spsc_write_bytes(ring, wbuf, 3000)
+        t_check("spsc initial write", w1 == 3000 && core.spsc_queued_bytes(ring) == 3000, $&fails)
+
+        // While paused, read_into yields 0 audio bytes and zero-fills dst
+        r_paused := core.spsc_read_into(ring, rbuf, 1000)
+        t_check("spsc paused zero-fill", r_paused == 0 && ffi.read_i16(rbuf, 0) == i16(0), $&fails)
+
+        core.spsc_set_paused(ring, false)
+        core.spsc_set_gain(ring, 0.5)
+        r1 := core.spsc_read_into(ring, rbuf, 2000)
+        t_check("spsc read with gain", r1 == 2000 && ffi.read_i16(rbuf, 0) == i16(500) && core.spsc_queued_bytes(ring) == 1000, $&fails)
+
+        w2 := core.spsc_write_bytes(ring, wbuf, 2500)
+        t_check("spsc wraparound write", w2 == 2500 && core.spsc_queued_bytes(ring) == 3500, $&fails)
+
+        core.spsc_set_gain(ring, 1.0)
+        r2 := core.spsc_read_into(ring, rbuf, 3000)
+        t_check("spsc wraparound read", r2 == 3000 && ffi.read_i16(rbuf, 2998) == i16(1000), $&fails)
+
+        core.spsc_clear(ring)
+        t_check("spsc clear", core.spsc_queued_bytes(ring) == 0, $&fails)
+
+        // Underrun zero-fill tail
+        _ := core.spsc_write_bytes(ring, wbuf, 100)
+        r3 := core.spsc_read_into(ring, rbuf, 400)
+        t_check("spsc underrun zero tail", r3 == 100 && ffi.read_i16(rbuf, 0) == i16(1000) && ffi.read_i16(rbuf, 200) == i16(0), $&fails)
+
+        ffi.free(wbuf)
+        ffi.free(rbuf)
+    }
+    core.spsc_destroy(ring)
+
+    // 5. Keycode translation tables
+    t_check("macos key map", events.macos_vk_to_scancode(0x00) == events.KEY_A && events.macos_vk_to_scancode(0x35) == events.KEY_ESCAPE, $&fails)
+    t_check("linux key map", events.linux_evdev_to_scancode(30) == events.KEY_A && events.linux_evdev_to_scancode(1) == events.KEY_ESCAPE, $&fails)
+    t_check("win key map", events.win_scancode_to_scancode(0x1E, false) == events.KEY_A && events.win_scancode_to_scancode(0x48, true) == events.KEY_UP, $&fails)
+
+    // 6. Event queue FIFO, UTF-8/IME validation, focus loss, and overflow reset
+    $q := events.queue_new()
+    $kd := events.empty()
+    kd.kind = events.EVENT_KEY_DOWN
+    kd.physical_key = events.KEY_W
+    kd.modifiers = events.MOD_LEFT_SHIFT
+    q.push(&kd)
+    t_check("queue key_down snapshot", q.key_down(events.KEY_W) && q.pending() == 1, $&fails)
+
+    $fl := events.empty()
+    fl.kind = events.EVENT_FOCUS_LOST
+    q.push(&fl)
+    t_check("focus lost clears held keys", !q.key_down(events.KEY_W) && q.pending() == 2, $&fails)
+
+    p1 := q.poll()
+    p2 := q.poll()
+    t_check("queue FIFO poll", p1.kind == events.EVENT_KEY_DOWN && p2.kind == events.EVENT_FOCUS_LOST && q.pending() == 0, $&fails)
+
+    // Valid CJK UTF-8 IME editing event (codepoint indices: "你好世界" = 4 codepoints)
+    $ime := events.empty()
+    ime.kind = events.EVENT_TEXT_EDITING
+    ime.text = "你好世界"
+    ime.selection_start = 1
+    ime.selection_length = 2
+    q.push(&ime)
+    t_check("valid IME codepoint range", q.pending() == 1 && q.poll().text == "你好世界", $&fails)
+
+    // Invalid IME codepoint range triggers INPUT_RESET
+    $bad_ime := events.empty()
+    bad_ime.kind = events.EVENT_TEXT_EDITING
+    bad_ime.text = "你好"
+    bad_ime.selection_start = 2
+    bad_ime.selection_length = 1
+    q.push(&bad_ime)
+    reset_ev := q.poll()
+    t_check("invalid IME triggers INPUT_RESET", reset_ev.kind == events.EVENT_INPUT_RESET && reset_ev.reset_reason == events.RESET_INVALID_EVENT, $&fails)
+
+    // Queue overflow triggers INPUT_RESET
+    for i in 0:events.QUEUE_CAPACITY + 5 {
+        $mv := events.empty()
+        mv.kind = events.EVENT_POINTER_MOVE
+        mv.x = f64(i)
+        q.push(&mv)
+    }
+    ov_ev := q.poll()
+    t_check("queue overflow triggers INPUT_RESET", ov_ev.kind == events.EVENT_INPUT_RESET && ov_ev.reset_reason == events.RESET_QUEUE_FULL && q.pending() == 0, $&fails)
+
+    if fails > 0 {
+        println("FAILED: " + str(fails) + " checks")
+        << 1
+    }
+    println("ALL M0 CORE & EVENTS CHECKS PASSED")
+    << 0
+}

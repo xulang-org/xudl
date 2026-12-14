@@ -1,0 +1,123 @@
+@main
+
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+window #"github.com/xulang-org/xudl/window"
+surface #"github.com/xulang-org/xudl/surface"
+#os
+
+fn has_smoke_flag() bool {
+    args := os.args()
+    for i in 0:args.len {
+        if args[i] == "--smoke" { << true }
+    }
+    << false
+}
+
+fn draw_gradient_frame(surf $&surface.SoftwareSurface, tick int) {
+    surf.clear(core.rgba(16, 20, 32, 255))
+    // Animated gradient band + moving accent square
+    for y in 40:surf.height - 40 {
+        for x in 40:surf.width - 40 {
+            r := ((x + tick * 4) % 256)
+            g := ((y + tick * 2) % 256)
+            b := 160
+            surf.set_pixel(x, y, core.rgba(r, g, b, 255))
+        }
+    }
+    $span := surf.width - 180
+    if span <= 0 { span = 1 }
+    box_x := 60 + ((tick * 8) % span)
+    surf.fill_rect(&core.Rect{x: box_x, y: 80, width: 64, height: 64}, core.rgba(255, 220, 60, 255))
+}
+
+fn run_demo(smoke bool) int {
+    opts := window.Options{
+        title: "xudl M1 Window + Software Surface",
+        width: 640,
+        height: 400,
+        resizable: true,
+        high_pixel_density: true,
+        hidden: smoke,
+        borderless: false,
+        always_on_top: false
+    }
+    $w := window.open(&opts) >>>
+    assert(window.live_count() >= 1)
+
+    // Test desktop controls
+    w.set_title("xudl M1 Verified") >>>
+    w.set_min_size(320, 200) >>>
+    w.set_bordered(false) >>>
+    w.set_bordered(true) >>>
+    w.set_hit_test_margins(&window.HitTestMargins{titlebar_height: 36, resize_border: 6, drag_exclude_right: 120, enabled: true}) >>>
+
+    // Test clipboard roundtrip
+    prev_clip := window.clipboard_text()
+    window.set_clipboard_text("xudl_clipboard_ok") >>>
+    got_clip := window.clipboard_text()
+    assert(got_clip == "xudl_clipboard_ok")
+    if prev_clip.len > 0 {
+        _ := window.set_clipboard_text(prev_clip) >>> (_) { << 0 }
+    }
+
+    // Test cursors + text input area
+    window.set_cursor(window.CURSOR_HAND) >>>
+    window.set_cursor(window.CURSOR_ARROW) >>>
+    w.start_text_input() >>>
+    assert(w.text_input_active())
+    w.set_text_input_area(48, 48, 2, 20) >>>
+    w.stop_text_input() >>>
+    assert(!w.text_input_active())
+
+    st := w.state() >>>
+    println("Window logical=" + str(st.width) + "x" + str(st.height) + " pixel=" + str(st.pixel_width) + "x" + str(st.pixel_height) + " scale=" + str(int(st.scale)))
+    assert(st.width == 640 && st.height == 400 && st.pixel_width >= 640)
+
+    $surf := surface.new(640, 400) >>>
+    if smoke {
+        for tick in 0:3 {
+            draw_gradient_frame($&surf, tick)
+            surf.present(&w) >>>
+            _ := window.pump() >>>
+        }
+        w.close() >>>
+        assert(window.live_count() == 0)
+        println("PASS: M1 window_surface_demo --smoke")
+        << 0
+    }
+
+    $tick := 0
+    while true {
+        _ := window.pump() >>>
+        $quit := false
+        while true {
+            ev := w.poll()
+            if ev.kind == events.EVENT_NONE { <- }
+            if ev.kind == events.EVENT_CLOSE_REQUESTED { quit = true }
+            if ev.kind == events.EVENT_KEY_DOWN && ev.physical_key == events.KEY_ESCAPE { quit = true }
+        }
+        st_now := w.state() >>>
+        if quit || st_now.close_requested { <- }
+        if st_now.width > 0 && st_now.height > 0 {
+            if st_now.width != surf.width || st_now.height != surf.height {
+                surf.resize(st_now.width, st_now.height) >>>
+            }
+            draw_gradient_frame($&surf, tick)
+            surf.present(&w) >>>
+        }
+        tick += 1
+        core.sleep_ms(16)
+    }
+    w.close() >>>
+    << 0
+}
+
+fn main() int {
+    smoke := has_smoke_flag()
+    rc := run_demo(smoke) >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

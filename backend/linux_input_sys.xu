@@ -1,0 +1,133 @@
+@"github.com/xulang-org/xudl/backend"
+$linux
+
+core #"github.com/xulang-org/xudl/core"
+#ffi
+#os
+#strconv
+#strings
+
+fn path_exists(path &string) bool {
+    _ := os.stat(path + "") >>> (_) { << false }
+    << true
+}
+
+pub fn be_input_poll_gamepads() []GamepadSnapshot {
+    $out := []GamepadSnapshot{}
+    for i in 0:4 {
+        path := "/dev/input/js" + str(i)
+        if path_exists(&path) {
+            out.push(GamepadSnapshot{
+                id: i + 1,
+                connected: true,
+                name: "Linux Joystick " + str(i),
+                buttons_mask: 0,
+                axes: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            })
+        }
+    }
+    << out
+}
+
+pub fn be_input_gamepad_rumble(_id int, _low f64, _high f64, _duration_ms int) int {
+    << core.set_error("Linux evdev FF rumble requires write access to /dev/input/event*")
+}
+
+pub fn be_sys_displays() []DisplayDesc {
+    $out := []DisplayDesc{}
+    if linux_ensure_display() {
+        unsafe {
+            b := linux_blob()
+            if linux_win_is_wayland() {
+                ow := ffi.read_i64(b, LWL_OUT_W)
+                oh := ffi.read_i64(b, LWL_OUT_H)
+                $sc := ffi.read_i64(b, LWL_OUT_SCALE)
+                if sc < 1 { sc = 1 }
+                if ow > 0 && oh > 0 {
+                    out.push(DisplayDesc{
+                        id: 1, name: "Wayland Output 0",
+                        x: 0, y: 0, width: ow / sc, height: oh / sc,
+                        work_x: 0, work_y: 0, work_width: ow / sc, work_height: oh / sc,
+                        scale: f64(sc), primary: true
+                    })
+                    << out
+                }
+            }
+            dpy := ffi.read_ptr(b, LW_X_DISP)
+            if !ffi.is_null(dpy) {
+                scr := lx_default_screen(ffi.read_ptr(b, LX_DEFAULT_SCREEN), dpy)
+                w := int(lx_disp_w(ffi.read_ptr(b, LX_DISP_WIDTH), dpy, scr))
+                h := int(lx_disp_h(ffi.read_ptr(b, LX_DISP_HEIGHT), dpy, scr))
+                if w > 0 && h > 0 {
+                    out.push(DisplayDesc{
+                        id: 1, name: "X11 Screen 0",
+                        x: 0, y: 0, width: w, height: h,
+                        work_x: 0, work_y: 0, work_width: w, work_height: h,
+                        scale: 1.0, primary: true
+                    })
+                    << out
+                }
+            }
+        }
+    }
+    out.push(DisplayDesc{
+        id: 1, name: "Linux Default Display",
+        x: 0, y: 0, width: 1920, height: 1080,
+        work_x: 0, work_y: 0, work_width: 1920, work_height: 1080,
+        scale: 1.0, primary: true
+    })
+    << out
+}
+
+fn read_quiet(path string) string {
+    << os.read(path) >>> (_) { << "" }
+}
+
+fn atoi_quiet(s string) int {
+    << strconv.atoi(s) >>> (_) { << -1 }
+}
+
+pub fn be_sys_power_info() PowerSnapshot {
+    $snap := PowerSnapshot{state: POWER_NO_BATTERY, percent: -1, seconds_left: -1}
+    cap_path := "/sys/class/power_supply/BAT0/capacity"
+    if path_exists(&cap_path) {
+        txt := read_quiet(cap_path + "")
+        if txt.len > 0 {
+            pct := atoi_quiet(txt)
+            if pct >= 0 { snap.percent = pct }
+        }
+        st_txt := read_quiet("/sys/class/power_supply/BAT0/status")
+        if st_txt == "Charging\n" || st_txt == "Charging" {
+            snap.state = POWER_CHARGING
+        } else if st_txt == "Full\n" || st_txt == "Full" {
+            snap.state = POWER_CHARGED
+        } else {
+            snap.state = POWER_ON_BATTERY
+        }
+    }
+    << snap
+}
+
+pub fn be_sys_theme() int {
+    gtk := os.getenv("GTK_THEME")
+    if strings.contains(&gtk, "dark") || strings.contains(&gtk, "Dark") { << THEME_DARK }
+    << THEME_LIGHT
+}
+
+pub fn be_sys_locale() string {
+    lang := os.getenv("LANG")
+    if lang.len > 0 { << lang }
+    << "en_US.UTF-8"
+}
+
+pub fn be_sys_message_box(_desc &MessageBoxDesc) int {
+    << core.set_error("Linux message_box requires zenity/kdialog portal")
+}
+
+pub fn be_sys_file_dialog(_desc &FileDialogDesc) []string {
+    << []string{}
+}
+
+pub fn be_sys_open_url(_url string) int {
+    << core.set_error("Linux open_url requires xdg-open")
+}

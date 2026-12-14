@@ -1,0 +1,101 @@
+@main
+
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+gpu #"github.com/xulang-org/xudl/gpu"
+window #"github.com/xulang-org/xudl/window"
+#os
+
+fn has_smoke_flag() bool {
+    args := os.args()
+    for i in 0:args.len {
+        if args[i] == "--smoke" { << true }
+    }
+    << false
+}
+
+fn str_to_u8(s string) []u8 {
+    $out := []u8{}
+    for i in 0:s.len { out.push(u8(s[i])) }
+    << out
+}
+
+fn push_u32_le(dst $&[]u8, v int) {
+    dst.push(u8(v & 255))
+    dst.push(u8((v >> 8) & 255))
+    dst.push(u8((v >> 16) & 255))
+    dst.push(u8((v >> 24) & 255))
+}
+
+fn run_demo(smoke bool) int {
+    $w := window.open(&window.Options{
+        title: "xudl M3 Metal Triangle", width: 640, height: 480,
+        resizable: true, high_pixel_density: true, hidden: smoke, borderless: false, always_on_top: false
+    }) >>>
+    $dev := gpu.open(gpu.default_options()) >>>
+    $sw := dev.swapchain(&w, gpu.PRESENT_VSYNC) >>>
+
+    vs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VOut { float4 pos [[position]]; float4 col; };\nvertex VOut main0(uint vid [[vertex_id]]) {\n    float2 p[3] = { float2(0.0f, 0.65f), float2(-0.65f, -0.55f), float2(0.65f, -0.55f) };\n    float3 c[3] = { float3(1.0f, 0.25f, 0.2f), float3(0.2f, 1.0f, 0.35f), float3(0.2f, 0.45f, 1.0f) };\n    VOut o;\n    o.pos = float4(p[vid], 0.0f, 1.0f);\n    o.col = float4(c[vid], 1.0f);\n    return o;\n}\n"
+    fs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VOut { float4 pos [[position]]; float4 col; };\nfragment float4 main0(VOut in [[stage_in]]) { return in.col; }\n"
+
+    $vs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_VERTEX, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(vs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $fs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_FRAGMENT, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(fs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $pipe := dev.graphics_pipeline(&gpu.GraphicsPipelineDesc{
+        vertex_shader: vs.id(), fragment_shader: fs.id(),
+        vertex_buffers: []gpu.VertexBufferDesc{}, vertex_attrs: []gpu.VertexAttrDesc{},
+        color_targets: [gpu.ColorTargetDesc{format: sw.format, blend_mode: gpu.BLEND_NONE}],
+        has_depth: false, depth_format: gpu.DEPTH32_FLOAT, depth_test: false, depth_write: false,
+        depth_compare: gpu.CMP_ALWAYS, topology: gpu.PRIM_TRIANGLE_LIST,
+        cull_mode: gpu.CULL_NONE, front_face: gpu.FRONT_CCW
+    }) >>>
+
+    $frames := 3
+    if !smoke { frames = 600000 }
+    for _ in 0:frames {
+        _ := window.pump() >>>
+        $quit := false
+        while true {
+            ev := w.poll()
+            if ev.kind == events.EVENT_NONE { <- }
+            if ev.kind == events.EVENT_CLOSE_REQUESTED { quit = true }
+            if ev.kind == events.EVENT_KEY_DOWN && ev.physical_key == events.KEY_ESCAPE { quit = true }
+        }
+        if quit { <- }
+        $cmd := dev.command_encoder() >>>
+        tex := cmd.acquire_swapchain(&sw) >>>
+        $rp := cmd.begin_render(
+            &[gpu.color_target_clear(tex, 0.08, 0.10, 0.16, 1.0)],
+            &gpu.DepthTargetInfo{texture_id: 0, load_op: gpu.LOAD_DONT_CARE, store_op: gpu.STORE_DONT_CARE, clear_depth: 1.0},
+            false
+        ) >>>
+        _ := rp.bind_pipeline(&pipe) >>>
+        _ := rp.draw(3, 0) >>>
+        _ := rp.end() >>>
+        $f := cmd.submit() >>>
+        _ := f.wait() >>>
+        if !smoke { core.sleep_ms(16) }
+    }
+
+    _ := sw.close() >>>
+    _ := dev.close()
+    _ := w.close() >>>
+    println("PASS: M3 metal_triangle_demo")
+    << 0
+}
+
+fn main() int {
+    smoke := has_smoke_flag()
+    rc := run_demo(smoke) >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

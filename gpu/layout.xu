@@ -1,0 +1,240 @@
+@"github.com/xulang-org/xudl/gpu"
+
+#errors
+
+const LAYOUT_MAX_BYTES = 9223372036854775807
+
+// All 25 pixel format IDs matching xu #gpu/layout.
+pub const R8_UNORM = 1
+pub const RG8_UNORM = 2
+pub const RGBA8_UNORM = 3
+pub const RGBA8_SRGB = 4
+pub const BGRA8_UNORM = 5
+pub const BGRA8_SRGB = 6
+pub const R16_FLOAT = 7
+pub const RG16_FLOAT = 8
+pub const RGBA16_FLOAT = 9
+pub const R32_FLOAT = 10
+pub const RG32_FLOAT = 11
+pub const RGBA32_FLOAT = 12
+pub const DEPTH32_FLOAT = 13
+pub const BC1_RGBA_UNORM = 14
+pub const BC1_RGBA_SRGB = 15
+pub const BC3_RGBA_UNORM = 16
+pub const BC3_RGBA_SRGB = 17
+pub const BC5_RG_UNORM = 18
+pub const BC7_RGBA_UNORM = 19
+pub const BC7_RGBA_SRGB = 20
+pub const R32_UINT = 21
+pub const R16_UNORM = 22
+pub const RG16_UNORM = 23
+pub const RGBA16_UNORM = 24
+pub const RGB10A2_UNORM = 25
+
+pub struct FormatInfo {
+    pub block_width int
+    pub block_height int
+    pub block_bytes int
+    pub srgb bool
+    pub depth bool
+}
+
+pub struct Level2D {
+    pub width int
+    pub height int
+    pub block_columns int
+    pub block_rows int
+    pub row_bytes int
+    pub row_pitch int
+    pub offset int
+    pub size_bytes int
+}
+
+pub struct TextureLayout2D {
+    levels []Level2D
+    bytes int
+}
+
+pub fn (t &TextureLayout2D) level_count() int { << t.levels.len }
+pub fn (t &TextureLayout2D) total_bytes() int { << t.bytes }
+pub fn (t &TextureLayout2D) level(index int) Level2D {
+    if index < 0 || index >= t.levels.len { >> errors.new("gpu: mip index out of bounds") }
+    << t.levels[index]
+}
+
+pub struct Level3D {
+    pub width int
+    pub height int
+    pub depth int
+    pub block_columns int
+    pub block_rows int
+    pub row_bytes int
+    pub row_pitch int
+    pub slice_bytes int
+    pub offset int
+    pub size_bytes int
+}
+
+pub struct TextureLayout3D {
+    levels []Level3D
+    bytes int
+}
+
+pub fn (t &TextureLayout3D) level_count() int { << t.levels.len }
+pub fn (t &TextureLayout3D) total_bytes() int { << t.bytes }
+pub fn (t &TextureLayout3D) level(index int) Level3D {
+    if index < 0 || index >= t.levels.len { >> errors.new("gpu: mip index out of bounds") }
+    << t.levels[index]
+}
+
+pub fn format_info(format int) FormatInfo {
+    $bytes := 0
+    $block := 1
+    if format == R8_UNORM { bytes = 1 }
+    if format == RG8_UNORM || format == R16_FLOAT || format == R16_UNORM { bytes = 2 }
+    if format == RGBA8_UNORM || format == RGBA8_SRGB || format == BGRA8_UNORM || format == BGRA8_SRGB ||
+        format == RG16_FLOAT || format == R32_FLOAT || format == DEPTH32_FLOAT || format == R32_UINT ||
+        format == RG16_UNORM || format == RGB10A2_UNORM { bytes = 4 }
+    if format == RGBA16_FLOAT || format == RG32_FLOAT || format == RGBA16_UNORM { bytes = 8 }
+    if format == RGBA32_FLOAT { bytes = 16 }
+    if format >= BC1_RGBA_UNORM && format <= BC7_RGBA_SRGB {
+        block = 4
+        bytes = 16
+        if format == BC1_RGBA_UNORM || format == BC1_RGBA_SRGB { bytes = 8 }
+    }
+    if bytes == 0 { >> errors.new("gpu: unknown pixel format") }
+    << FormatInfo{
+        block_width: block,
+        block_height: block,
+        block_bytes: bytes,
+        srgb: format == RGBA8_SRGB || format == BGRA8_SRGB || format == BC1_RGBA_SRGB || format == BC3_RGBA_SRGB || format == BC7_RGBA_SRGB,
+        depth: format == DEPTH32_FLOAT
+    }
+}
+
+fn layout_align(v int, a int) int {
+    if a <= 1 { << v }
+    rem := v % a
+    if rem == 0 { << v }
+    << v + (a - rem)
+}
+
+fn layout_next(v int) int {
+    if v > 1 { << v / 2 }
+    << 1
+}
+
+pub fn mip_count_2d(width int, height int) int {
+    if width < 1 || height < 1 { >> errors.new("gpu: dimensions must be positive") }
+    $w := width
+    $h := height
+    $cnt := 1
+    while w > 1 || h > 1 {
+        w = layout_next(w)
+        h = layout_next(h)
+        cnt += 1
+    }
+    << cnt
+}
+
+pub fn mip_count_3d(width int, height int, depth int) int {
+    if width < 1 || height < 1 || depth < 1 { >> errors.new("gpu: dimensions must be positive") }
+    $w := width
+    $h := height
+    $d := depth
+    $cnt := 1
+    while w > 1 || h > 1 || d > 1 {
+        w = layout_next(w)
+        h = layout_next(h)
+        d = layout_next(d)
+        cnt += 1
+    }
+    << cnt
+}
+
+pub fn texture_layout_2d(format int, width int, height int, levels int, row_alignment int, level_alignment int) TextureLayout2D {
+    if width < 1 || height < 1 || row_alignment < 1 || level_alignment < 1 {
+        >> errors.new("gpu: invalid 2D layout arguments")
+    }
+    info := format_info(format) >>>
+    if info.block_width <= 0 || info.block_height <= 0 {
+        >> errors.new("gpu: invalid format block dimensions")
+    }
+    max_mips := mip_count_2d(width, height) >>>
+    $nlevels := levels
+    if nlevels == 0 { nlevels = max_mips }
+    if nlevels < 1 || nlevels > max_mips { >> errors.new("gpu: invalid mip level count") }
+    $out := []Level2D{}
+    $off := 0
+    $w := width
+    $h := height
+    for _ in 0:nlevels {
+        off = layout_align(off, level_alignment)
+        cols := (w - 1) / info.block_width + 1
+        rows := (h - 1) / info.block_height + 1
+        row_bytes := cols * info.block_bytes
+        row_pitch := layout_align(row_bytes, row_alignment)
+        sz := row_pitch * rows
+        if off > LAYOUT_MAX_BYTES - sz { >> errors.new("gpu: layout size overflow") }
+        out.push(Level2D{
+            width: w,
+            height: h,
+            block_columns: cols,
+            block_rows: rows,
+            row_bytes: row_bytes,
+            row_pitch: row_pitch,
+            offset: off,
+            size_bytes: sz
+        })
+        off += sz
+        w = layout_next(w)
+        h = layout_next(h)
+    }
+    << TextureLayout2D{levels: out, bytes: off}
+}
+
+pub fn texture_layout_3d(format int, width int, height int, depth int, levels int, row_alignment int, level_alignment int) TextureLayout3D {
+    if width < 1 || height < 1 || depth < 1 || row_alignment < 1 || level_alignment < 1 {
+        >> errors.new("gpu: invalid 3D layout arguments")
+    }
+    info := format_info(format) >>>
+    if info.block_width <= 0 || info.block_height <= 0 {
+        >> errors.new("gpu: invalid format block dimensions")
+    }
+    max_mips := mip_count_3d(width, height, depth) >>>
+    $nlevels := levels
+    if nlevels == 0 { nlevels = max_mips }
+    if nlevels < 1 || nlevels > max_mips { >> errors.new("gpu: invalid 3D mip level count") }
+    $out := []Level3D{}
+    $off := 0
+    $w := width
+    $h := height
+    $d := depth
+    for _ in 0:nlevels {
+        off = layout_align(off, level_alignment)
+        cols := (w - 1) / info.block_width + 1
+        rows := (h - 1) / info.block_height + 1
+        row_bytes := cols * info.block_bytes
+        row_pitch := layout_align(row_bytes, row_alignment)
+        slice_bytes := row_pitch * rows
+        sz := slice_bytes * d
+        if off > LAYOUT_MAX_BYTES - sz { >> errors.new("gpu: 3D layout size overflow") }
+        out.push(Level3D{
+            width: w,
+            height: h,
+            depth: d,
+            block_columns: cols,
+            block_rows: rows,
+            row_bytes: row_bytes,
+            row_pitch: row_pitch,
+            slice_bytes: slice_bytes,
+            offset: off,
+            size_bytes: sz
+        })
+        off += sz
+        w = layout_next(w)
+        h = layout_next(h)
+        d = layout_next(d)
+    }
+    << TextureLayout3D{levels: out, bytes: off}
+}

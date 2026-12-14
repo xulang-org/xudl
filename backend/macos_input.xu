@@ -1,0 +1,112 @@
+@"github.com/xulang-org/xudl/backend"
+$macos
+
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+#ffi
+
+const MACOS_INPUT_SLOT = "github.com/xulang-org/xudl/backend/macos/input"
+
+const IB_INIT = 0
+const IB_GC_FW = 8
+const IB_SIZE = 32
+
+extern "C" fn c_msg_f32_0(fn_ptr c_ptr, obj c_ptr, sel c_ptr) f32 = dynamic
+
+fn input_blob() c_ptr {
+    unsafe { << ffi.process_slot_get_or_alloc(&MACOS_INPUT_SLOT, IB_SIZE) }
+}
+
+fn gc_ensure() bool {
+    if !objc_ensure() { << false }
+    unsafe {
+        b := input_blob()
+        if ffi.is_null(b) { << false }
+        if ffi.read_i64(b, IB_INIT) != 0 { << true }
+        fw := ffi.dlopen(&"/System/Library/Frameworks/GameController.framework/GameController")
+        ffi.write_ptr(b, IB_GC_FW, fw)
+        ffi.write_i64(b, IB_INIT, 1)
+        << !ffi.is_null(fw)
+    }
+}
+
+fn btn_pressed(gp c_ptr, sel string) bool {
+    b := msg0(gp, sel)
+    if ffi.is_null(b) { << false }
+    << msg_u8_0(b, "isPressed")
+}
+
+fn axis_val(axis c_ptr) f64 {
+    if ffi.is_null(axis) { << 0.0 }
+    unsafe { << f64(c_msg_f32_0(msg_send_fpret_fn(), axis, objc_sel("value"))) }
+}
+
+pub fn be_input_poll_gamepads() []GamepadSnapshot {
+    $out := []GamepadSnapshot{}
+    if !gc_ensure() { << out }
+    unsafe {
+        b := input_blob()
+        if ffi.is_null(ffi.read_ptr(b, IB_GC_FW)) { << out }
+    }
+    pool := pool_push()
+    cls := objc_cls("GCController")
+    if !ffi.is_null(cls) {
+        arr := msg0(cls, "controllers")
+        if !ffi.is_null(arr) {
+            cnt := msg_i64_0(arr, "count")
+            for i in 0:cnt {
+                ctrl := msg1i(arr, "objectAtIndex:", i)
+                if ffi.is_null(ctrl) { -> }
+                $name := from_ns_string(msg0(ctrl, "vendorName"))
+                if name.len == 0 { name = "Gamepad " + str(i) }
+                $mask := 0
+                $axes := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+                gp := msg0(ctrl, "extendedGamepad")
+                if !ffi.is_null(gp) {
+                    if btn_pressed(gp, "buttonA") { mask = mask | (1 << events.PAD_A) }
+                    if btn_pressed(gp, "buttonB") { mask = mask | (1 << events.PAD_B) }
+                    if btn_pressed(gp, "buttonX") { mask = mask | (1 << events.PAD_X) }
+                    if btn_pressed(gp, "buttonY") { mask = mask | (1 << events.PAD_Y) }
+                    if btn_pressed(gp, "leftShoulder") { mask = mask | (1 << events.PAD_LEFT_SHOULDER) }
+                    if btn_pressed(gp, "rightShoulder") { mask = mask | (1 << events.PAD_RIGHT_SHOULDER) }
+                    if btn_pressed(gp, "buttonMenu") { mask = mask | (1 << events.PAD_START) }
+                    if btn_pressed(gp, "buttonOptions") { mask = mask | (1 << events.PAD_BACK) }
+                    if btn_pressed(gp, "leftThumbstickButton") { mask = mask | (1 << events.PAD_LEFT_STICK) }
+                    if btn_pressed(gp, "rightThumbstickButton") { mask = mask | (1 << events.PAD_RIGHT_STICK) }
+                    dpad := msg0(gp, "dpad")
+                    if !ffi.is_null(dpad) {
+                        if btn_pressed(dpad, "up") { mask = mask | (1 << events.PAD_DPAD_UP) }
+                        if btn_pressed(dpad, "down") { mask = mask | (1 << events.PAD_DPAD_DOWN) }
+                        if btn_pressed(dpad, "left") { mask = mask | (1 << events.PAD_DPAD_LEFT) }
+                        if btn_pressed(dpad, "right") { mask = mask | (1 << events.PAD_DPAD_RIGHT) }
+                    }
+                    ls := msg0(gp, "leftThumbstick")
+                    if !ffi.is_null(ls) {
+                        axes[0] = axis_val(msg0(ls, "xAxis"))
+                        axes[1] = axis_val(msg0(ls, "yAxis"))
+                    }
+                    rs := msg0(gp, "rightThumbstick")
+                    if !ffi.is_null(rs) {
+                        axes[2] = axis_val(msg0(rs, "xAxis"))
+                        axes[3] = axis_val(msg0(rs, "yAxis"))
+                    }
+                    axes[4] = axis_val(msg0(gp, "leftTrigger"))
+                    axes[5] = axis_val(msg0(gp, "rightTrigger"))
+                }
+                out.push(GamepadSnapshot{
+                    id: i + 1,
+                    connected: true,
+                    name: name,
+                    buttons_mask: mask,
+                    axes: axes
+                })
+            }
+        }
+    }
+    pool_pop(pool)
+    << out
+}
+
+pub fn be_input_gamepad_rumble(_id int, _low f64, _high f64, _duration_ms int) int {
+    << core.set_error("gamepad haptics require CoreHaptics engine on macOS")
+}
