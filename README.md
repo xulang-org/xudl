@@ -1,5 +1,7 @@
 # `xudl` — Pure-Xu Platform Extension & Cross-Platform Incubation Layer
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 `xudl` (`github.com/xulang-org/xudl`) complements the Xu standard library's pure-Xu `#internal/platform` driver under **Plan B**:
 
 - **Core in `xu` stdlib (`#internal/platform`)**: `#window` (including `desktop.xu` borderless/hit-test/clipboard/cursors), `#audio/stream` (`CoreAudio` / `dummy` + `submit_pcm16_i64`), `#gpu`, `#gpu/soft`, and `#gpu/video` run in pure Xu with **zero `libSDL3` dependency**.
