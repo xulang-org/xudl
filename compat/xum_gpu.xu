@@ -1,0 +1,153 @@
+@"github.com/xulang-org/xudl/compat"
+
+gpu #"github.com/xulang-org/xudl/gpu"
+
+// Drop-in pure-Xu headless GPU compute & video surface adapter matching
+// `xum/graph/gpu_compute/mod.xu` (3D LUTs, NV12/P010 storage textures, external caps).
+
+pub struct GpuComputeCaps {
+    pub available bool
+    pub headless bool
+    pub backend_id string
+    pub shader_formats int
+    pub supports_nv12_storage bool
+    pub supports_p010_storage bool
+    pub supports_lut3d_rgba16f bool
+    pub supports_lut3d_rgba8 bool
+    pub external_surface_kind string
+    pub native_zero_copy bool
+}
+
+fn gpu_backend_label(b int) string {
+    if b == gpu.METAL { << "metal" }
+    if b == gpu.VULKAN { << "vulkan" }
+    if b == gpu.D3D12 { << "d3d12" }
+    << "unknown"
+}
+
+fn ext_kind_label(k int) string {
+    if k == gpu.EXT_IOSURFACE { << "iosurface" }
+    if k == gpu.EXT_DMABUF { << "dmabuf" }
+    if k == gpu.EXT_D3D12_RESOURCE { << "d3d12_resource" }
+    << "none"
+}
+
+pub fn open_headless() gpu.Device {
+    << gpu.open(gpu.headless_options(gpu.AUTO, 0)) >>>
+}
+
+fn empty_caps() GpuComputeCaps {
+    << GpuComputeCaps{
+        available: false,
+        headless: true,
+        backend_id: "none",
+        shader_formats: 0,
+        supports_nv12_storage: false,
+        supports_p010_storage: false,
+        supports_lut3d_rgba16f: false,
+        supports_lut3d_rgba8: false,
+        external_surface_kind: "none",
+        native_zero_copy: false
+    }
+}
+
+fn dev_backend_quiet(dev &gpu.Device) int {
+    << dev.backend() >>> (_) { << 0 }
+}
+
+fn dev_fmts_quiet(dev &gpu.Device) int {
+    << dev.shader_formats() >>> (_) { << 0 }
+}
+
+fn dev_ext_quiet(dev &gpu.Device, b int) gpu.ExternalImportCaps {
+    << dev.external_surface_caps() >>> (_) {
+        << gpu.ExternalImportCaps{
+            backend: b, native_kind: gpu.EXT_NONE,
+            supports_iosurface: false, supports_dmabuf: false, supports_d3d12: false,
+            zero_copy_native: false, staged_import: true
+        }
+    }
+}
+
+fn probe_caps_inner() GpuComputeCaps {
+    opts := gpu.headless_options(gpu.AUTO, 0)
+    if !gpu.is_available(opts) { << empty_caps() }
+    $dev := gpu.open(opts) >>>
+    b := dev_backend_quiet(&dev)
+    fmts := dev_fmts_quiet(&dev)
+    ext := dev_ext_quiet(&dev, b)
+    rw := gpu.TEX_COMPUTE_STORAGE_WRITE | gpu.TEX_SAMPLER
+    nv12_ok := dev.supports_texture_2d(gpu.R8_UNORM, rw) && dev.supports_texture_2d(gpu.RG8_UNORM, rw)
+    p010_ok := dev.supports_texture_2d(gpu.R16_UNORM, rw) && dev.supports_texture_2d(gpu.RG16_UNORM, rw)
+    lut16f_ok := dev.supports_texture_3d(gpu.RGBA16_FLOAT, gpu.TEX_SAMPLER)
+    lut8_ok := dev.supports_texture_3d(gpu.RGBA8_UNORM, gpu.TEX_SAMPLER)
+    _ := dev.close()
+    << GpuComputeCaps{
+        available: true,
+        headless: true,
+        backend_id: gpu_backend_label(b),
+        shader_formats: fmts,
+        supports_nv12_storage: nv12_ok,
+        supports_p010_storage: p010_ok,
+        supports_lut3d_rgba16f: lut16f_ok,
+        supports_lut3d_rgba8: lut8_ok,
+        external_surface_kind: ext_kind_label(ext.native_kind),
+        native_zero_copy: ext.zero_copy_native
+    }
+}
+
+pub fn probe_caps() GpuComputeCaps {
+    << probe_caps_inner() >>> (_) { << empty_caps() }
+}
+
+pub fn create_lut3d_rgba8(dev &gpu.Device, size int) gpu.Texture3D {
+    << dev.texture_3d(gpu.Texture3DDesc{
+        format: gpu.RGBA8_UNORM,
+        width: size,
+        height: size,
+        depth: size,
+        levels: 1,
+        usage: gpu.TEX_SAMPLER
+    }) >>>
+}
+
+pub fn create_lut3d_rgba16f(dev &gpu.Device, size int) gpu.Texture3D {
+    << dev.texture_3d(gpu.Texture3DDesc{
+        format: gpu.RGBA16_FLOAT,
+        width: size,
+        height: size,
+        depth: size,
+        levels: 1,
+        usage: gpu.TEX_SAMPLER
+    }) >>>
+}
+
+pub fn create_nv12_textures(dev &gpu.Device, w int, h int, storage bool) []gpu.Texture {
+    planes := gpu.nv12_plane_descs(w, h) >>>
+    $usage := gpu.TEX_SAMPLER
+    if storage { usage = usage | gpu.TEX_COMPUTE_STORAGE_WRITE }
+    y_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: planes[0].format, width: planes[0].width, height: planes[0].height, levels: 1, usage: usage
+    }) >>>
+    uv_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: planes[1].format, width: planes[1].width, height: planes[1].height, levels: 1, usage: usage
+    }) >>>
+    << [y_tex, uv_tex]
+}
+
+pub fn create_p010_textures(dev &gpu.Device, w int, h int, storage bool) []gpu.Texture {
+    planes := gpu.p010_plane_descs(w, h) >>>
+    $usage := gpu.TEX_SAMPLER
+    if storage { usage = usage | gpu.TEX_COMPUTE_STORAGE_WRITE }
+    y_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: planes[0].format, width: planes[0].width, height: planes[0].height, levels: 1, usage: usage
+    }) >>>
+    uv_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: planes[1].format, width: planes[1].width, height: planes[1].height, levels: 1, usage: usage
+    }) >>>
+    << [y_tex, uv_tex]
+}
+
+pub fn external_import_caps(dev &gpu.Device) gpu.ExternalImportCaps {
+    << dev.external_surface_caps() >>>
+}

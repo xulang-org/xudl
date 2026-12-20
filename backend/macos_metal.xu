@@ -1,0 +1,3244 @@
+@"github.com/xulang-org/xudl/backend"
+$macos
+
+core #"github.com/xulang-org/xudl/core"
+#ffi
+
+const MACOS_MTL_SLOT = "github.com/xulang-org/xudl/backend/macos/metal"
+
+// Global blob offsets (576 bytes)
+const MB_INIT = 0
+const MB_NEXT_ID = 8
+const MB_HEAD = 16
+const MB_FRAMEWORK = 24
+const MB_CREATE_DEV = 32
+const MB_DISPATCH_DATA = 40
+const MB_LAST_DEV = 48
+const MB_MSG_SEND = 56
+const MB_CLS_RPD = 64
+
+const MB_SEL_RETAIN = 72
+const MB_SEL_RELEASE = 80
+const MB_SEL_NEW_BUF = 88
+const MB_SEL_CONTENTS = 96
+const MB_SEL_CMD_BUF = 104
+const MB_SEL_COMMIT = 112
+const MB_SEL_WAIT_COMPLETED = 120
+const MB_SEL_STATUS = 128
+const MB_SEL_BLIT_ENC = 136
+const MB_SEL_END_ENCODING = 144
+const MB_SEL_COPY_BUF = 152
+const MB_SEL_UPLOAD_TEX = 160
+const MB_SEL_DOWNLOAD_TEX = 168
+const MB_SEL_GEN_MIPS = 176
+const MB_SEL_NEXT_DRAWABLE = 184
+const MB_SEL_TEXTURE = 192
+const MB_SEL_PRESENT_DRAWABLE = 200
+const MB_SEL_SET_DRAWABLE_SZ = 208
+const MB_SEL_RPD_NEW = 216
+const MB_SEL_COLOR_ATTS = 224
+const MB_SEL_DEPTH_ATT = 232
+const MB_SEL_OBJ_AT_IDX = 240
+const MB_SEL_SET_TEX_ATT = 248
+const MB_SEL_SET_LEVEL = 256
+const MB_SEL_SET_DEPTH_PLANE = 264
+const MB_SEL_SET_SLICE = 272
+const MB_SEL_SET_LOAD_ACT = 280
+const MB_SEL_SET_STORE_ACT = 288
+const MB_SEL_SET_CLEAR_COLOR = 296
+const MB_SEL_SET_CLEAR_DEPTH = 304
+const MB_SEL_RENDER_ENC = 312
+const MB_SEL_SET_RENDER_PSO = 320
+const MB_SEL_SET_CULL = 328
+const MB_SEL_SET_WINDING = 336
+const MB_SEL_SET_DSS = 344
+const MB_SEL_SET_VIEWPORT = 352
+const MB_SEL_SET_SCISSOR = 360
+const MB_SEL_SET_VBUF = 368
+const MB_SEL_SET_FBUF = 376
+const MB_SEL_SET_VTEX = 384
+const MB_SEL_SET_VSAMP = 392
+const MB_SEL_SET_FTEX = 400
+const MB_SEL_SET_FSAMP = 408
+const MB_SEL_SET_VBYTES = 416
+const MB_SEL_SET_FBYTES = 424
+const MB_SEL_DRAW_PRIM = 432
+const MB_SEL_DRAW_IDX = 440
+const MB_SEL_DRAW_IND = 448
+const MB_SEL_DRAW_IDX_IND = 456
+const MB_SEL_COMPUTE_ENC = 464
+const MB_SEL_SET_COMP_PSO = 472
+const MB_SEL_SET_TEX = 480
+const MB_SEL_SET_SAMP = 488
+const MB_SEL_SET_BUF = 496
+const MB_SEL_SET_BYTES = 504
+const MB_SEL_DISPATCH = 512
+const MB_SEL_DISPATCH_IND = 520
+const MB_SEL_CMD_BUF_UNRET = 528
+const MB_SEL_SET_VBUF_OFF = 536
+const MB_SEL_SET_FBUF_OFF = 544
+const MB_SEL_SET_BUF_OFF = 552
+const MB_SEL_SET_VBUFS_RNG = 560
+const MB_SEL_SET_FBUFS_RNG = 568
+const MB_SEL_SET_BUFS_RNG = 576
+const MB_SEL_SET_VTEXS_RNG = 584
+const MB_SEL_SET_VSAMPS_RNG = 592
+const MB_SEL_SET_FTEXS_RNG = 600
+const MB_SEL_SET_FSAMPS_RNG = 608
+const MB_SEL_SET_TEXS_RNG = 616
+const MB_SEL_SET_SAMPS_RNG = 624
+const MB_SEL_SET_MAX_DRAWABLES = 632
+const MB_SEL_SET_ALLOWS_TIMEOUT = 640
+const MB_SEL_SET_FB_ONLY = 648
+const MB_SEL_SET_DISPLAY_SYNC = 656
+const MB_SEL_SET_CONTENTS_SCALE = 664
+
+const MB_SIZE = 704
+
+const LUT_BUF_CAP = 512
+const LUT_BUF_MASK = 511
+const LUT_TEX_CAP = 512
+const LUT_TEX_MASK = 511
+const LUT_SAMP_CAP = 256
+const LUT_SAMP_MASK = 255
+const LUT_PIPE_CAP = 256
+const LUT_PIPE_MASK = 255
+
+// GpuDeviceRec offsets
+const GD_ID = 0
+const GD_MTL_DEV = 8
+const GD_MTL_QUEUE = 16
+const GD_HEADLESS = 24
+const GD_NEXT = 32
+const GD_BUFS = 40
+const GD_TEXS = 48
+const GD_SAMPS = 56
+const GD_SHADERS = 64
+const GD_PIPES = 72
+const GD_CMDS = 80
+const GD_SWAPS = 88
+const GD_FENCES = 96
+const GD_CNT_BUF = 104
+const GD_BYTES_BUF = 112
+const GD_CNT_TEX = 120
+const GD_BYTES_TEX = 128
+const GD_CNT_SAMP = 136
+const GD_CNT_SHD = 144
+const GD_CNT_GPIPE = 152
+const GD_CNT_CPIPE = 160
+const GD_CNT_CMD = 168
+const GD_CNT_SWAP = 176
+const GD_CNT_SUB = 184
+const GD_BUF_LUT = 192
+const GD_TEX_LUT = 200
+const GD_SAMP_LUT = 208
+const GD_PIPE_LUT = 216
+const GD_LAST_CMD = 224
+const GD_FREE_CMDS = 232
+const GD_FREE_FENCES = 240
+const GD_FREE_DEFERS = 248
+const GD_CACHED_RPD = 256
+const GD_RPD_LAST_COLORS = 264
+const GD_RPD_HAD_DEPTH = 272
+const GD_LAST_SUBMIT_CMD = 280
+const GD_DEFER_HEAD = 288
+const GD_PENDING_DEFER = 296
+const GD_FREE_UBUFS = 304
+const GD_INFLIGHT_UBUFS = 312
+const GD_SIZE = 320
+
+// GpuBufRec offsets
+const GB_ID = 0
+const GB_PTR = 8
+const GB_BYTES = 16
+const GB_USAGE = 24
+const GB_MAPPED = 32
+const GB_IS_XFER = 40
+const GB_NEXT = 48
+const GB_SIZE = 56
+
+// GpuTexRec offsets
+const GT_ID = 0
+const GT_PTR = 8
+const GT_TYPE = 16
+const GT_FMT = 24
+const GT_W = 32
+const GT_H = 40
+const GT_D = 48
+const GT_LEVELS = 56
+const GT_USAGE = 64
+const GT_BYTES = 72
+const GT_NEXT = 80
+const GT_SIZE = 88
+
+// GpuSampRec offsets
+const GS_ID = 0
+const GS_PTR = 8
+const GS_NEXT = 16
+const GS_SIZE = 24
+
+// GpuShaderRec offsets
+const GSH_ID = 0
+const GSH_LIB = 8
+const GSH_FN = 16
+const GSH_STAGE = 24
+const GSH_NSAMP = 32
+const GSH_NSTEX = 40
+const GSH_NSBUF = 48
+const GSH_NUNIF = 56
+const GSH_NEXT = 64
+const GSH_SIZE = 72
+
+// GpuPipeRec offsets (both graphics and compute)
+const GP_ID = 0
+const GP_IS_COMPUTE = 8
+const GP_PTR = 16
+const GP_DSS = 24
+const GP_TOPO = 32
+const GP_CULL = 40
+const GP_FRONT = 48
+const GP_VS_UNIF = 56
+const GP_VS_SAMP = 64
+const GP_FS_UNIF = 72
+const GP_FS_SAMP = 80
+const GP_CS_UNIF = 88
+const GP_CS_SAMP = 96
+const GP_NEXT = 104
+const GP_SIZE = 112
+
+// GpuSwapRec offsets
+const GSW_ID = 0
+const GSW_LAYER = 8
+const GSW_WIN_ID = 16
+const GSW_FMT = 24
+const GSW_W = 32
+const GSW_H = 40
+const GSW_CUR_DRAWABLE = 48
+const GSW_CUR_TEX_ID = 56
+const GSW_NEXT = 64
+const GSW_MODE = 72
+const GSW_MAX_INFLIGHT = 80
+const GSW_INFLIGHT_IDX = 88
+const GSW_INFLIGHT_0 = 96
+const GSW_INFLIGHT_1 = 104
+const GSW_INFLIGHT_2 = 112
+const GSW_SIZE = 120
+
+// Deferred ObjC release node (24 bytes)
+const DR_OBJ = 0
+const DR_CMD = 8
+const DR_NEXT = 16
+const DR_REC_SIZE = 24
+
+// Linear Uniform Ring chunk record (48 bytes)
+const UB_CHUNK_CAP = 1048576
+const UB_MTL = 0
+const UB_PTR = 8
+const UB_CAP = 16
+const UB_CMD = 24
+const UB_OVERSIZED = 32
+const UB_NEXT = 40
+const UB_REC_SIZE = 48
+
+// Shadow state block attached to GC (2512 bytes)
+const SH_PSO = 0
+const SH_CULL = 8
+const SH_WIND = 16
+const SH_DSS = 24
+const SH_VP_SET = 32
+const SH_VP_X = 40
+const SH_VP_Y = 48
+const SH_VP_W = 56
+const SH_VP_H = 64
+const SH_VP_ZN = 72
+const SH_VP_ZF = 80
+const SH_SC_SET = 88
+const SH_SC_X = 96
+const SH_SC_Y = 104
+const SH_SC_W = 112
+const SH_SC_H = 120
+const SH_ANY_DIRTY = 128
+const SH_VBUF_DIRTY = 136
+const SH_FBUF_DIRTY = 144
+const SH_VTEX_DIRTY = 152
+const SH_VSAMP_DIRTY = 160
+const SH_FTEX_DIRTY = 168
+const SH_FSAMP_DIRTY = 176
+const SH_VBUF_PTR = 184
+const SH_VBUF_OFF = 432
+const SH_VBUF_BOUND = 680
+const SH_FBUF_PTR = 928
+const SH_FBUF_OFF = 1176
+const SH_FBUF_BOUND = 1424
+const SH_VTEX = 1672
+const SH_VSAMP = 1928
+const SH_FTEX = 2056
+const SH_FSAMP = 2184
+const SH_SIZE = 2312
+
+// GpuCmdRec offsets
+const GC_ID = 0
+const GC_CMDBUF = 8
+const GC_COPY_ENC = 16
+const GC_REN_ENC = 24
+const GC_CMP_ENC = 32
+const GC_BOUND_PIPE = 40
+const GC_DRAWABLE = 48
+const GC_IDX_BUF = 56
+const GC_IDX_OFF = 64
+const GC_IDX_TYPE = 72
+const GC_NEXT = 80
+const GC_SHADOW = 88
+const GC_UBUFS = 96
+const GC_CUR_UBUF = 104
+const GC_CUR_UBUF_OFF = 112
+const GC_UOUT_PTR = 120
+const GC_UOUT_OFF = 128
+const GC_SWAP_REC = 136
+const GC_SIZE = 144
+
+// GpuFenceRec offsets (also holds Readback staging MTLBuffer)
+const GF_ID = 0
+const GF_CMDBUF = 8
+const GF_STAGING = 16
+const GF_BYTES = 24
+const GF_DONE = 32
+const GF_NEXT = 40
+const GF_SIZE = 48
+
+extern "C" {
+    fn c_mtl_create_default_dev(fn_ptr c_ptr) c_ptr = dynamic
+    fn c_dispatch_data_create(fn_ptr c_ptr, buf c_ptr, sz c_size, q c_ptr, dest c_ptr) c_ptr = dynamic
+}
+
+fn mtl_blob() c_ptr {
+    unsafe {
+        p := ffi.process_slot_get_or_alloc(&MACOS_MTL_SLOT, MB_SIZE)
+        if !ffi.is_null(p) {
+            _ := atomic_cas(ffi.offset(p, MB_NEXT_ID), 0, 1)
+        }
+        << p
+    }
+}
+
+fn mtl_ensure() bool {
+    if !objc_ensure() { << false }
+    unsafe {
+        b := mtl_blob()
+        if ffi.is_null(b) { << false }
+        if ffi.read_i64(b, MB_INIT) != 0 { << true }
+        fw := ffi.dlopen(&"/System/Library/Frameworks/Metal.framework/Metal")
+        if ffi.is_null(fw) { << false }
+        create_fn := ffi.dlsym(fw, &"MTLCreateSystemDefaultDevice")
+        if ffi.is_null(create_fn) { << false }
+        dd_fn := ffi.dlsym_default(&"dispatch_data_create")
+        ffi.write_ptr(b, MB_FRAMEWORK, fw)
+        ffi.write_ptr(b, MB_CREATE_DEV, create_fn)
+        ffi.write_ptr(b, MB_DISPATCH_DATA, dd_fn)
+
+        ob := objc_blob()
+        sel_reg_fn := ffi.read_ptr(ob, OBJC_OFF_SEL_REG)
+        get_cls_fn := ffi.read_ptr(ob, OBJC_OFF_GET_CLASS)
+        ffi.write_ptr(b, MB_MSG_SEND, ffi.read_ptr(ob, OBJC_OFF_MSG_SEND))
+        ffi.write_ptr(b, MB_CLS_RPD, c_objc_get_class(get_cls_fn, &"MTLRenderPassDescriptor"))
+        ffi.write_ptr(b, MB_SEL_RETAIN, ffi.read_ptr(ob, OBJC_SEL_RETAIN))
+        ffi.write_ptr(b, MB_SEL_RELEASE, ffi.read_ptr(ob, OBJC_SEL_RELEASE))
+        ffi.write_ptr(b, MB_SEL_NEW_BUF, c_sel_reg(sel_reg_fn, &"newBufferWithLength:options:"))
+        ffi.write_ptr(b, MB_SEL_CONTENTS, c_sel_reg(sel_reg_fn, &"contents"))
+        ffi.write_ptr(b, MB_SEL_CMD_BUF, c_sel_reg(sel_reg_fn, &"commandBuffer"))
+        ffi.write_ptr(b, MB_SEL_COMMIT, c_sel_reg(sel_reg_fn, &"commit"))
+        ffi.write_ptr(b, MB_SEL_WAIT_COMPLETED, c_sel_reg(sel_reg_fn, &"waitUntilCompleted"))
+        ffi.write_ptr(b, MB_SEL_STATUS, c_sel_reg(sel_reg_fn, &"status"))
+        ffi.write_ptr(b, MB_SEL_BLIT_ENC, c_sel_reg(sel_reg_fn, &"blitCommandEncoder"))
+        ffi.write_ptr(b, MB_SEL_END_ENCODING, c_sel_reg(sel_reg_fn, &"endEncoding"))
+        ffi.write_ptr(b, MB_SEL_COPY_BUF, c_sel_reg(sel_reg_fn, &"copyFromBuffer:sourceOffset:toBuffer:destinationOffset:size:"))
+        ffi.write_ptr(b, MB_SEL_UPLOAD_TEX, c_sel_reg(sel_reg_fn, &"copyFromBuffer:sourceOffset:sourceBytesPerRow:sourceBytesPerImage:sourceSize:toTexture:destinationSlice:destinationLevel:destinationOrigin:"))
+        ffi.write_ptr(b, MB_SEL_DOWNLOAD_TEX, c_sel_reg(sel_reg_fn, &"copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:"))
+        ffi.write_ptr(b, MB_SEL_GEN_MIPS, c_sel_reg(sel_reg_fn, &"generateMipmapsForTexture:"))
+        ffi.write_ptr(b, MB_SEL_NEXT_DRAWABLE, c_sel_reg(sel_reg_fn, &"nextDrawable"))
+        ffi.write_ptr(b, MB_SEL_TEXTURE, c_sel_reg(sel_reg_fn, &"texture"))
+        ffi.write_ptr(b, MB_SEL_PRESENT_DRAWABLE, c_sel_reg(sel_reg_fn, &"presentDrawable:"))
+        ffi.write_ptr(b, MB_SEL_SET_DRAWABLE_SZ, c_sel_reg(sel_reg_fn, &"setDrawableSize:"))
+        ffi.write_ptr(b, MB_SEL_RPD_NEW, c_sel_reg(sel_reg_fn, &"renderPassDescriptor"))
+        ffi.write_ptr(b, MB_SEL_COLOR_ATTS, c_sel_reg(sel_reg_fn, &"colorAttachments"))
+        ffi.write_ptr(b, MB_SEL_DEPTH_ATT, c_sel_reg(sel_reg_fn, &"depthAttachment"))
+        ffi.write_ptr(b, MB_SEL_OBJ_AT_IDX, c_sel_reg(sel_reg_fn, &"objectAtIndexedSubscript:"))
+        ffi.write_ptr(b, MB_SEL_SET_TEX_ATT, c_sel_reg(sel_reg_fn, &"setTexture:"))
+        ffi.write_ptr(b, MB_SEL_SET_LEVEL, c_sel_reg(sel_reg_fn, &"setLevel:"))
+        ffi.write_ptr(b, MB_SEL_SET_DEPTH_PLANE, c_sel_reg(sel_reg_fn, &"setDepthPlane:"))
+        ffi.write_ptr(b, MB_SEL_SET_SLICE, c_sel_reg(sel_reg_fn, &"setSlice:"))
+        ffi.write_ptr(b, MB_SEL_SET_LOAD_ACT, c_sel_reg(sel_reg_fn, &"setLoadAction:"))
+        ffi.write_ptr(b, MB_SEL_SET_STORE_ACT, c_sel_reg(sel_reg_fn, &"setStoreAction:"))
+        ffi.write_ptr(b, MB_SEL_SET_CLEAR_COLOR, c_sel_reg(sel_reg_fn, &"setClearColor:"))
+        ffi.write_ptr(b, MB_SEL_SET_CLEAR_DEPTH, c_sel_reg(sel_reg_fn, &"setClearDepth:"))
+        ffi.write_ptr(b, MB_SEL_RENDER_ENC, c_sel_reg(sel_reg_fn, &"renderCommandEncoderWithDescriptor:"))
+        ffi.write_ptr(b, MB_SEL_SET_RENDER_PSO, c_sel_reg(sel_reg_fn, &"setRenderPipelineState:"))
+        ffi.write_ptr(b, MB_SEL_SET_CULL, c_sel_reg(sel_reg_fn, &"setCullMode:"))
+        ffi.write_ptr(b, MB_SEL_SET_WINDING, c_sel_reg(sel_reg_fn, &"setFrontFacingWinding:"))
+        ffi.write_ptr(b, MB_SEL_SET_DSS, c_sel_reg(sel_reg_fn, &"setDepthStencilState:"))
+        ffi.write_ptr(b, MB_SEL_SET_VIEWPORT, c_sel_reg(sel_reg_fn, &"setViewport:"))
+        ffi.write_ptr(b, MB_SEL_SET_SCISSOR, c_sel_reg(sel_reg_fn, &"setScissorRect:"))
+        ffi.write_ptr(b, MB_SEL_SET_VBUF, c_sel_reg(sel_reg_fn, &"setVertexBuffer:offset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_FBUF, c_sel_reg(sel_reg_fn, &"setFragmentBuffer:offset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_VTEX, c_sel_reg(sel_reg_fn, &"setVertexTexture:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_VSAMP, c_sel_reg(sel_reg_fn, &"setVertexSamplerState:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_FTEX, c_sel_reg(sel_reg_fn, &"setFragmentTexture:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_FSAMP, c_sel_reg(sel_reg_fn, &"setFragmentSamplerState:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_VBYTES, c_sel_reg(sel_reg_fn, &"setVertexBytes:length:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_FBYTES, c_sel_reg(sel_reg_fn, &"setFragmentBytes:length:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_DRAW_PRIM, c_sel_reg(sel_reg_fn, &"drawPrimitives:vertexStart:vertexCount:"))
+        ffi.write_ptr(b, MB_SEL_DRAW_IDX, c_sel_reg(sel_reg_fn, &"drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:"))
+        ffi.write_ptr(b, MB_SEL_DRAW_IND, c_sel_reg(sel_reg_fn, &"drawPrimitives:indirectBuffer:indirectBufferOffset:"))
+        ffi.write_ptr(b, MB_SEL_DRAW_IDX_IND, c_sel_reg(sel_reg_fn, &"drawIndexedPrimitives:indexType:indexBuffer:indexBufferOffset:indirectBuffer:indirectBufferOffset:"))
+        ffi.write_ptr(b, MB_SEL_COMPUTE_ENC, c_sel_reg(sel_reg_fn, &"computeCommandEncoder"))
+        ffi.write_ptr(b, MB_SEL_SET_COMP_PSO, c_sel_reg(sel_reg_fn, &"setComputePipelineState:"))
+        ffi.write_ptr(b, MB_SEL_SET_TEX, c_sel_reg(sel_reg_fn, &"setTexture:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_SAMP, c_sel_reg(sel_reg_fn, &"setSamplerState:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_BUF, c_sel_reg(sel_reg_fn, &"setBuffer:offset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_BYTES, c_sel_reg(sel_reg_fn, &"setBytes:length:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_DISPATCH, c_sel_reg(sel_reg_fn, &"dispatchThreadgroups:threadsPerThreadgroup:"))
+        ffi.write_ptr(b, MB_SEL_DISPATCH_IND, c_sel_reg(sel_reg_fn, &"dispatchThreadgroupsWithIndirectBuffer:indirectBufferOffset:threadsPerThreadgroup:"))
+        ffi.write_ptr(b, MB_SEL_CMD_BUF_UNRET, c_sel_reg(sel_reg_fn, &"commandBufferWithUnretainedReferences"))
+        ffi.write_ptr(b, MB_SEL_SET_VBUF_OFF, c_sel_reg(sel_reg_fn, &"setVertexBufferOffset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_FBUF_OFF, c_sel_reg(sel_reg_fn, &"setFragmentBufferOffset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_BUF_OFF, c_sel_reg(sel_reg_fn, &"setBufferOffset:atIndex:"))
+        ffi.write_ptr(b, MB_SEL_SET_VBUFS_RNG, c_sel_reg(sel_reg_fn, &"setVertexBuffers:offsets:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_FBUFS_RNG, c_sel_reg(sel_reg_fn, &"setFragmentBuffers:offsets:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_BUFS_RNG, c_sel_reg(sel_reg_fn, &"setBuffers:offsets:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_VTEXS_RNG, c_sel_reg(sel_reg_fn, &"setVertexTextures:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_VSAMPS_RNG, c_sel_reg(sel_reg_fn, &"setVertexSamplerStates:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_FTEXS_RNG, c_sel_reg(sel_reg_fn, &"setFragmentTextures:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_FSAMPS_RNG, c_sel_reg(sel_reg_fn, &"setFragmentSamplerStates:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_TEXS_RNG, c_sel_reg(sel_reg_fn, &"setTextures:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_SAMPS_RNG, c_sel_reg(sel_reg_fn, &"setSamplerStates:withRange:"))
+        ffi.write_ptr(b, MB_SEL_SET_MAX_DRAWABLES, c_sel_reg(sel_reg_fn, &"setMaximumDrawableCount:"))
+        ffi.write_ptr(b, MB_SEL_SET_ALLOWS_TIMEOUT, c_sel_reg(sel_reg_fn, &"setAllowsNextDrawableTimeout:"))
+        ffi.write_ptr(b, MB_SEL_SET_FB_ONLY, c_sel_reg(sel_reg_fn, &"setFramebufferOnly:"))
+        ffi.write_ptr(b, MB_SEL_SET_DISPLAY_SYNC, c_sel_reg(sel_reg_fn, &"setDisplaySyncEnabled:"))
+        ffi.write_ptr(b, MB_SEL_SET_CONTENTS_SCALE, ffi.read_ptr(ob, OBJC_SEL_SET_CONTENTS_SCALE))
+
+        ffi.write_i64(b, MB_INIT, 1)
+        << true
+    }
+}
+
+fn lut_set(lut c_ptr, mask int, id int, rec c_ptr) {
+    if !ffi.is_null(lut) && id > 0 {
+        unsafe { ffi.write_ptr(lut, (id & mask) * 8, rec) }
+    }
+}
+
+fn lut_clear_if(lut c_ptr, mask int, id int, rec c_ptr) {
+    if !ffi.is_null(lut) && id > 0 {
+        unsafe {
+            off := (id & mask) * 8
+            if ffi.read_ptr(lut, off) == rec { ffi.write_ptr(lut, off, ffi.null()) }
+        }
+    }
+}
+
+fn mtl_next_id() int {
+    unsafe {
+        b := mtl_blob()
+        << atomic_add(ffi.offset(b, MB_NEXT_ID), 1)
+    }
+}
+
+fn mtl_find_dev(dev_id int) c_ptr {
+    if dev_id <= 0 { << ffi.null() }
+    unsafe {
+        b := mtl_blob()
+        if ffi.is_null(b) { << ffi.null() }
+        last := ffi.read_ptr(b, MB_LAST_DEV)
+        if !ffi.is_null(last) && ffi.read_i64(last, GD_ID) == dev_id { << last }
+        $cur := ffi.read_ptr(b, MB_HEAD)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GD_ID) == dev_id {
+                ffi.write_ptr(b, MB_LAST_DEV, cur)
+                << cur
+            }
+            cur = ffi.read_ptr(cur, GD_NEXT)
+        }
+        << ffi.null()
+    }
+}
+
+fn mtl_find_buf(d c_ptr, id int) c_ptr {
+    if id <= 0 { << ffi.null() }
+    unsafe {
+        lut := ffi.read_ptr(d, GD_BUF_LUT)
+        if !ffi.is_null(lut) {
+            cand := ffi.read_ptr(lut, (id & LUT_BUF_MASK) * 8)
+            if !ffi.is_null(cand) && ffi.read_i64(cand, GB_ID) == id { << cand }
+        }
+        r := mtl_find_rec(ffi.read_ptr(d, GD_BUFS), id, GB_NEXT)
+        if !ffi.is_null(r) { lut_set(lut, LUT_BUF_MASK, id, r) }
+        << r
+    }
+}
+
+fn mtl_find_tex(d c_ptr, id int) c_ptr {
+    if id <= 0 { << ffi.null() }
+    unsafe {
+        lut := ffi.read_ptr(d, GD_TEX_LUT)
+        if !ffi.is_null(lut) {
+            cand := ffi.read_ptr(lut, (id & LUT_TEX_MASK) * 8)
+            if !ffi.is_null(cand) && ffi.read_i64(cand, GT_ID) == id { << cand }
+        }
+        r := mtl_find_rec(ffi.read_ptr(d, GD_TEXS), id, GT_NEXT)
+        if !ffi.is_null(r) { lut_set(lut, LUT_TEX_MASK, id, r) }
+        << r
+    }
+}
+
+fn mtl_find_samp(d c_ptr, id int) c_ptr {
+    if id <= 0 { << ffi.null() }
+    unsafe {
+        lut := ffi.read_ptr(d, GD_SAMP_LUT)
+        if !ffi.is_null(lut) {
+            cand := ffi.read_ptr(lut, (id & LUT_SAMP_MASK) * 8)
+            if !ffi.is_null(cand) && ffi.read_i64(cand, GS_ID) == id { << cand }
+        }
+        r := mtl_find_rec(ffi.read_ptr(d, GD_SAMPS), id, GS_NEXT)
+        if !ffi.is_null(r) { lut_set(lut, LUT_SAMP_MASK, id, r) }
+        << r
+    }
+}
+
+fn mtl_find_pipe(d c_ptr, id int) c_ptr {
+    if id <= 0 { << ffi.null() }
+    unsafe {
+        lut := ffi.read_ptr(d, GD_PIPE_LUT)
+        if !ffi.is_null(lut) {
+            cand := ffi.read_ptr(lut, (id & LUT_PIPE_MASK) * 8)
+            if !ffi.is_null(cand) && ffi.read_i64(cand, GP_ID) == id { << cand }
+        }
+        r := mtl_find_rec(ffi.read_ptr(d, GD_PIPES), id, GP_NEXT)
+        if !ffi.is_null(r) { lut_set(lut, LUT_PIPE_MASK, id, r) }
+        << r
+    }
+}
+
+fn mtl_find_cmd(d c_ptr, id int) c_ptr {
+    if id <= 0 { << ffi.null() }
+    unsafe {
+        last := ffi.read_ptr(d, GD_LAST_CMD)
+        if !ffi.is_null(last) && ffi.read_i64(last, GC_ID) == id { << last }
+        r := mtl_find_rec(ffi.read_ptr(d, GD_CMDS), id, GC_NEXT)
+        if !ffi.is_null(r) { ffi.write_ptr(d, GD_LAST_CMD, r) }
+        << r
+    }
+}
+
+fn mtl_find_rec(head c_ptr, id int, next_off int) c_ptr {
+    unsafe {
+        $cur := head
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, 0) == id { << cur }
+            cur = ffi.read_ptr(cur, next_off)
+        }
+        << ffi.null()
+    }
+}
+
+fn mtl_pixel_format(fmt int) int {
+    if fmt == 1 { << 10 }   // R8_UNORM
+    if fmt == 2 { << 30 }   // RG8_UNORM
+    if fmt == 3 { << 70 }   // RGBA8_UNORM
+    if fmt == 4 { << 71 }   // RGBA8_SRGB
+    if fmt == 5 { << 80 }   // BGRA8_UNORM
+    if fmt == 6 { << 81 }   // BGRA8_SRGB
+    if fmt == 7 { << 25 }   // R16_FLOAT
+    if fmt == 8 { << 65 }   // RG16_FLOAT
+    if fmt == 9 { << 115 }  // RGBA16_FLOAT
+    if fmt == 10 { << 55 }  // R32_FLOAT
+    if fmt == 11 { << 105 } // RG32_FLOAT
+    if fmt == 12 { << 125 } // RGBA32_FLOAT
+    if fmt == 13 { << 252 } // DEPTH32_FLOAT
+    if fmt == 14 { << 130 } // BC1_RGBA_UNORM
+    if fmt == 15 { << 131 } // BC1_RGBA_SRGB
+    if fmt == 16 { << 134 } // BC3_RGBA_UNORM
+    if fmt == 17 { << 135 } // BC3_RGBA_SRGB
+    if fmt == 18 { << 142 } // BC5_RG_UNORM
+    if fmt == 19 { << 152 } // BC7_RGBA_UNORM
+    if fmt == 20 { << 153 } // BC7_RGBA_SRGB
+    if fmt == 21 { << 53 }  // R32_UINT
+    if fmt == 22 { << 20 }  // R16_UNORM
+    if fmt == 23 { << 60 }  // RG16_UNORM
+    if fmt == 24 { << 110 } // RGBA16_UNORM
+    if fmt == 25 { << 90 }  // RGB10A2_UNORM
+    << 0
+}
+
+fn mtl_tex_usage(u int) u64 {
+    $m := u64(0)
+    if (u & (TEX_SAMPLER | TEX_GRAPHICS_STORAGE_READ | TEX_COMPUTE_STORAGE_READ)) != 0 {
+        m = m | u64(1) // MTLTextureUsageShaderRead
+    }
+    if (u & TEX_COMPUTE_STORAGE_WRITE) != 0 {
+        m = m | u64(2) // MTLTextureUsageShaderWrite
+    }
+    if (u & (TEX_COLOR_TARGET | TEX_DEPTH_STENCIL_TARGET)) != 0 {
+        m = m | u64(4) // MTLTextureUsageRenderTarget
+    }
+    if m == u64(0) { m = u64(1) }
+    << m
+}
+
+fn mtl_tex_type(t int) u64 {
+    if t == TEX_TYPE_2D_ARRAY { << u64(3) }
+    if t == TEX_TYPE_3D { << u64(7) }
+    if t == TEX_TYPE_CUBE { << u64(5) }
+    << u64(2) // MTLTextureType2D
+}
+
+fn mtl_vertex_fmt(f int) u64 {
+    if f == VTX_F32 { << u64(28) }
+    if f == VTX_F32X2 { << u64(29) }
+    if f == VTX_F32X3 { << u64(30) }
+    if f == VTX_F32X4 { << u64(31) }
+    if f == VTX_U32 { << u64(36) }
+    if f == VTX_U32X2 { << u64(37) }
+    if f == VTX_U32X3 { << u64(38) }
+    if f == VTX_U32X4 { << u64(39) }
+    if f == VTX_U8X4_NORM { << u64(9) }
+    << u64(28)
+}
+
+fn mtl_prim_type(t int) u64 {
+    if t == PRIM_TRIANGLE_STRIP { << u64(4) }
+    if t == PRIM_LINE_LIST { << u64(1) }
+    if t == PRIM_LINE_STRIP { << u64(2) }
+    if t == PRIM_POINT_LIST { << u64(0) }
+    << u64(3) // MTLPrimitiveTypeTriangle
+}
+
+fn mtl_load_action(op int) u64 {
+    if op == LOAD_OP_LOAD { << u64(1) }
+    if op == LOAD_OP_CLEAR { << u64(2) }
+    << u64(0) // DontCare
+}
+
+fn mtl_store_action(op int) u64 {
+    if op == STORE_OP_STORE { << u64(1) }
+    << u64(0) // DontCare
+}
+
+fn mtl_nserror_text(err_box c_ptr) string {
+    unsafe {
+        nserr := ffi.read_ptr(err_box, 0)
+        if ffi.is_null(nserr) { << "unknown Metal error" }
+        desc := msg0(nserr, "localizedDescription")
+        s := from_ns_string(desc)
+        if s.len == 0 { << "Metal driver error" }
+        << s
+    }
+}
+
+fn shadow_reset(sh c_ptr) {
+    if ffi.is_null(sh) { << }
+    unsafe {
+        ffi.memset(sh, 0, SH_SIZE)
+        ffi.write_i64(sh, SH_CULL, -1)
+        ffi.write_i64(sh, SH_WIND, -1)
+    }
+}
+
+fn defer_alloc(d c_ptr) c_ptr {
+    unsafe {
+        head := ffi.read_ptr(d, GD_FREE_DEFERS)
+        if !ffi.is_null(head) {
+            ffi.write_ptr(d, GD_FREE_DEFERS, ffi.read_ptr(head, DR_NEXT))
+            ffi.memset(head, 0, DR_REC_SIZE)
+            << head
+        }
+        << ffi.calloc(DR_REC_SIZE)
+    }
+}
+
+fn defer_recycle(d c_ptr, node c_ptr) {
+    unsafe {
+        ffi.write_ptr(node, DR_NEXT, ffi.read_ptr(d, GD_FREE_DEFERS))
+        ffi.write_ptr(d, GD_FREE_DEFERS, node)
+    }
+}
+
+fn reclaim_deferred(d c_ptr) {
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_st := ffi.read_ptr(b, MB_SEL_STATUS)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_DEFER_HEAD)
+        while !ffi.is_null(cur) {
+            nxt := ffi.read_ptr(cur, DR_NEXT)
+            cmd_obj := ffi.read_ptr(cur, DR_CMD)
+            $done := false
+            if ffi.is_null(cmd_obj) || c_msg_u64_0(ms, cmd_obj, sel_st) >= u64(4) { done = true }
+            if done {
+                if ffi.is_null(prev) { ffi.write_ptr(d, GD_DEFER_HEAD, nxt) } else { ffi.write_ptr(prev, DR_NEXT, nxt) }
+                obj := ffi.read_ptr(cur, DR_OBJ)
+                if !ffi.is_null(obj) { c_msg_void_0(ms, obj, sel_rel) }
+                if !ffi.is_null(cmd_obj) { c_msg_void_0(ms, cmd_obj, sel_rel) }
+                defer_recycle(d, cur)
+            } else {
+                prev = cur
+            }
+            cur = nxt
+        }
+    }
+}
+
+fn defer_release_obj(d c_ptr, obj c_ptr, explicit_cmd c_ptr) {
+    if ffi.is_null(obj) { << }
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_ret := ffi.read_ptr(b, MB_SEL_RETAIN)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        sel_st := ffi.read_ptr(b, MB_SEL_STATUS)
+        if !ffi.is_null(explicit_cmd) {
+            node := defer_alloc(d)
+            if ffi.is_null(node) { << }
+            _ := c_msg_ptr_0(ms, explicit_cmd, sel_ret)
+            ffi.write_ptr(node, DR_OBJ, obj)
+            ffi.write_ptr(node, DR_CMD, explicit_cmd)
+            ffi.write_ptr(node, DR_NEXT, ffi.read_ptr(d, GD_DEFER_HEAD))
+            ffi.write_ptr(d, GD_DEFER_HEAD, node)
+            <<
+        }
+        if ffi.read_i64(d, GD_CNT_CMD) > 0 {
+            node := defer_alloc(d)
+            if ffi.is_null(node) { << }
+            ffi.write_ptr(node, DR_OBJ, obj)
+            ffi.write_ptr(node, DR_CMD, ffi.null())
+            ffi.write_ptr(node, DR_NEXT, ffi.read_ptr(d, GD_PENDING_DEFER))
+            ffi.write_ptr(d, GD_PENDING_DEFER, node)
+            <<
+        }
+        last_cmd := ffi.read_ptr(d, GD_LAST_SUBMIT_CMD)
+        if !ffi.is_null(last_cmd) && c_msg_u64_0(ms, last_cmd, sel_st) < u64(4) {
+            node := defer_alloc(d)
+            if !ffi.is_null(node) {
+                _ := c_msg_ptr_0(ms, last_cmd, sel_ret)
+                ffi.write_ptr(node, DR_OBJ, obj)
+                ffi.write_ptr(node, DR_CMD, last_cmd)
+                ffi.write_ptr(node, DR_NEXT, ffi.read_ptr(d, GD_DEFER_HEAD))
+                ffi.write_ptr(d, GD_DEFER_HEAD, node)
+                <<
+            }
+        }
+        c_msg_void_0(ms, obj, sel_rel)
+    }
+}
+
+fn flush_pending_defers_with_cmd(d c_ptr, mtl_cmd c_ptr) {
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_ret := ffi.read_ptr(b, MB_SEL_RETAIN)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        sel_st := ffi.read_ptr(b, MB_SEL_STATUS)
+        $target_cmd := mtl_cmd
+        if ffi.is_null(target_cmd) {
+            lc := ffi.read_ptr(d, GD_LAST_SUBMIT_CMD)
+            if !ffi.is_null(lc) && c_msg_u64_0(ms, lc, sel_st) < u64(4) { target_cmd = lc }
+        }
+        $cur := ffi.read_ptr(d, GD_PENDING_DEFER)
+        ffi.write_ptr(d, GD_PENDING_DEFER, ffi.null())
+        while !ffi.is_null(cur) {
+            nxt := ffi.read_ptr(cur, DR_NEXT)
+            if !ffi.is_null(target_cmd) {
+                _ := c_msg_ptr_0(ms, target_cmd, sel_ret)
+                ffi.write_ptr(cur, DR_CMD, target_cmd)
+                ffi.write_ptr(cur, DR_NEXT, ffi.read_ptr(d, GD_DEFER_HEAD))
+                ffi.write_ptr(d, GD_DEFER_HEAD, cur)
+            } else {
+                obj := ffi.read_ptr(cur, DR_OBJ)
+                if !ffi.is_null(obj) { c_msg_void_0(ms, obj, sel_rel) }
+                defer_recycle(d, cur)
+            }
+            cur = nxt
+        }
+    }
+}
+
+fn ubuf_reclaim(d c_ptr) {
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_st := ffi.read_ptr(b, MB_SEL_STATUS)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_INFLIGHT_UBUFS)
+        while !ffi.is_null(cur) {
+            nxt := ffi.read_ptr(cur, UB_NEXT)
+            ucmd := ffi.read_ptr(cur, UB_CMD)
+            if ffi.is_null(ucmd) || c_msg_u64_0(ms, ucmd, sel_st) >= u64(4) {
+                if ffi.is_null(prev) { ffi.write_ptr(d, GD_INFLIGHT_UBUFS, nxt) } else { ffi.write_ptr(prev, UB_NEXT, nxt) }
+                if !ffi.is_null(ucmd) { c_msg_void_0(ms, ucmd, sel_rel) }
+                ffi.write_ptr(cur, UB_CMD, ffi.null())
+                if ffi.read_i64(cur, UB_OVERSIZED) != 0 {
+                    c_msg_void_0(ms, ffi.read_ptr(cur, UB_MTL), sel_rel)
+                    ffi.free(cur)
+                } else {
+                    ffi.write_ptr(cur, UB_NEXT, ffi.read_ptr(d, GD_FREE_UBUFS))
+                    ffi.write_ptr(d, GD_FREE_UBUFS, cur)
+                }
+            } else {
+                prev = cur
+            }
+            cur = nxt
+        }
+    }
+}
+
+fn ubuf_alloc(d c_ptr, cmd c_ptr, data_ptr c_ptr, data_len int) bool {
+    if data_len <= 0 || ffi.is_null(data_ptr) { << false }
+    aligned := (data_len + 255) & (-256)
+    unsafe {
+        cur := ffi.read_ptr(cmd, GC_CUR_UBUF)
+        if !ffi.is_null(cur) {
+            off := ffi.read_i64(cmd, GC_CUR_UBUF_OFF)
+            cap := ffi.read_i64(cur, UB_CAP)
+            if off + aligned <= cap {
+                ffi.memcpy(ffi.offset(ffi.read_ptr(cur, UB_PTR), off), data_ptr, data_len)
+                ffi.write_i64(cmd, GC_CUR_UBUF_OFF, off + aligned)
+                ffi.write_ptr(cmd, GC_UOUT_PTR, ffi.read_ptr(cur, UB_MTL))
+                ffi.write_i64(cmd, GC_UOUT_OFF, off)
+                << true
+            }
+        }
+        ubuf_reclaim(d)
+        $chunk := ffi.null()
+        if aligned <= UB_CHUNK_CAP {
+            fh := ffi.read_ptr(d, GD_FREE_UBUFS)
+            if !ffi.is_null(fh) {
+                ffi.write_ptr(d, GD_FREE_UBUFS, ffi.read_ptr(fh, UB_NEXT))
+                ffi.write_ptr(fh, UB_NEXT, ffi.null())
+                chunk = fh
+            }
+        }
+        if ffi.is_null(chunk) {
+            $req := UB_CHUNK_CAP
+            $oversized := 0
+            if aligned > UB_CHUNK_CAP {
+                req = aligned
+                oversized = 1
+            }
+            b := mtl_blob()
+            ms := ffi.read_ptr(b, MB_MSG_SEND)
+            mtl_buf := c_msg_ptr_buf_len_opts(ms, ffi.read_ptr(d, GD_MTL_DEV), ffi.read_ptr(b, MB_SEL_NEW_BUF), u64(req), u64(0))
+            if ffi.is_null(mtl_buf) { << false }
+            cptr := c_msg_ptr_0(ms, mtl_buf, ffi.read_ptr(b, MB_SEL_CONTENTS))
+            if ffi.is_null(cptr) {
+                c_msg_void_0(ms, mtl_buf, ffi.read_ptr(b, MB_SEL_RELEASE))
+                << false
+            }
+            chunk = ffi.calloc(UB_REC_SIZE)
+            if ffi.is_null(chunk) {
+                c_msg_void_0(ms, mtl_buf, ffi.read_ptr(b, MB_SEL_RELEASE))
+                << false
+            }
+            ffi.write_ptr(chunk, UB_MTL, mtl_buf)
+            ffi.write_ptr(chunk, UB_PTR, cptr)
+            ffi.write_i64(chunk, UB_CAP, req)
+            ffi.write_i64(chunk, UB_OVERSIZED, oversized)
+        }
+        ffi.write_ptr(chunk, UB_NEXT, ffi.read_ptr(cmd, GC_UBUFS))
+        ffi.write_ptr(cmd, GC_UBUFS, chunk)
+        ffi.memcpy(ffi.read_ptr(chunk, UB_PTR), data_ptr, data_len)
+        if ffi.read_i64(chunk, UB_OVERSIZED) == 0 {
+            ffi.write_ptr(cmd, GC_CUR_UBUF, chunk)
+            ffi.write_i64(cmd, GC_CUR_UBUF_OFF, aligned)
+        }
+        ffi.write_ptr(cmd, GC_UOUT_PTR, ffi.read_ptr(chunk, UB_MTL))
+        ffi.write_i64(cmd, GC_UOUT_OFF, 0)
+        << true
+    }
+}
+
+fn recycle_cmd_rec(d c_ptr, r c_ptr) {
+    unsafe {
+        sh := ffi.read_ptr(r, GC_SHADOW)
+        ffi.memset(r, 0, GC_SIZE)
+        ffi.write_ptr(r, GC_SHADOW, sh)
+        ffi.write_ptr(r, GC_NEXT, ffi.read_ptr(d, GD_FREE_CMDS))
+        ffi.write_ptr(d, GD_FREE_CMDS, r)
+    }
+}
+
+pub fn be_gpu_open(cfg &GpuDeviceConfig) int {
+    if cfg.backend != GPU_BACKEND_AUTO && cfg.backend != GPU_BACKEND_METAL {
+        << core.set_error("requested GPU backend unavailable on macOS")
+    }
+    if cfg.shader_formats != 0 && (cfg.shader_formats & (SHADER_FMT_MSL | SHADER_FMT_METALLIB)) == 0 {
+        << core.set_error("Metal does not support requested shader formats")
+    }
+    if !mtl_ensure() {
+        << core.set_error("Metal.framework unavailable")
+    }
+    pool := pool_push()
+    unsafe {
+        b := mtl_blob()
+        dev := c_mtl_create_default_dev(ffi.read_ptr(b, MB_CREATE_DEV))
+        if ffi.is_null(dev) {
+            pool_pop(pool)
+            << core.set_error("MTLCreateSystemDefaultDevice returned null")
+        }
+        queue := msg0(dev, "newCommandQueue")
+        if ffi.is_null(queue) {
+            objc_release(dev)
+            pool_pop(pool)
+            << core.set_error("newCommandQueue failed")
+        }
+        rec := ffi.calloc(GD_SIZE)
+        buf_lut := ffi.calloc(LUT_BUF_CAP * 8)
+        tex_lut := ffi.calloc(LUT_TEX_CAP * 8)
+        samp_lut := ffi.calloc(LUT_SAMP_CAP * 8)
+        pipe_lut := ffi.calloc(LUT_PIPE_CAP * 8)
+        if ffi.is_null(rec) || ffi.is_null(buf_lut) || ffi.is_null(tex_lut) || ffi.is_null(samp_lut) || ffi.is_null(pipe_lut) {
+            if !ffi.is_null(buf_lut) { ffi.free(buf_lut) }
+            if !ffi.is_null(tex_lut) { ffi.free(tex_lut) }
+            if !ffi.is_null(samp_lut) { ffi.free(samp_lut) }
+            if !ffi.is_null(pipe_lut) { ffi.free(pipe_lut) }
+            if !ffi.is_null(rec) { ffi.free(rec) }
+            objc_release(queue)
+            objc_release(dev)
+            pool_pop(pool)
+            << core.set_error("GPU device record allocation failed")
+        }
+        id := mtl_next_id()
+        ffi.write_i64(rec, GD_ID, id)
+        ffi.write_ptr(rec, GD_MTL_DEV, dev)
+        ffi.write_ptr(rec, GD_MTL_QUEUE, queue)
+        ffi.write_ptr(rec, GD_BUF_LUT, buf_lut)
+        ffi.write_ptr(rec, GD_TEX_LUT, tex_lut)
+        ffi.write_ptr(rec, GD_SAMP_LUT, samp_lut)
+        ffi.write_ptr(rec, GD_PIPE_LUT, pipe_lut)
+        $hl := 0
+        if cfg.headless { hl = 1 }
+        ffi.write_i64(rec, GD_HEADLESS, hl)
+        ffi.write_ptr(rec, GD_NEXT, ffi.read_ptr(b, MB_HEAD))
+        ffi.write_ptr(b, MB_HEAD, rec)
+        ffi.write_ptr(b, MB_LAST_DEV, rec)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_close(dev_id int) int {
+    unsafe {
+        b := mtl_blob()
+        if ffi.is_null(b) { << 0 }
+        $prev := ffi.null()
+        $d := ffi.read_ptr(b, MB_HEAD)
+        while !ffi.is_null(d) {
+            if ffi.read_i64(d, GD_ID) == dev_id { <- }
+            prev = d
+            d = ffi.read_ptr(d, GD_NEXT)
+        }
+        if ffi.is_null(d) { << 0 }
+        if ffi.is_null(prev) {
+            ffi.write_ptr(b, MB_HEAD, ffi.read_ptr(d, GD_NEXT))
+        } else {
+            ffi.write_ptr(prev, GD_NEXT, ffi.read_ptr(d, GD_NEXT))
+        }
+
+        pool := pool_push()
+        b2 := mtl_blob()
+        ms := ffi.read_ptr(b2, MB_MSG_SEND)
+        sel_wait := ffi.read_ptr(b2, MB_SEL_WAIT_COMPLETED)
+        sel_rel := ffi.read_ptr(b2, MB_SEL_RELEASE)
+        sel_st := ffi.read_ptr(b2, MB_SEL_STATUS)
+
+        _ := be_gpu_wait_idle_ptr(d)
+
+        $cmd := ffi.read_ptr(d, GD_CMDS)
+        while !ffi.is_null(cmd) {
+            nxt := ffi.read_ptr(cmd, GC_NEXT)
+            $u := ffi.read_ptr(cmd, GC_UBUFS)
+            while !ffi.is_null(u) {
+                unxt := ffi.read_ptr(u, UB_NEXT)
+                if ffi.read_i64(u, UB_OVERSIZED) != 0 {
+                    c_msg_void_0(ms, ffi.read_ptr(u, UB_MTL), sel_rel)
+                    ffi.free(u)
+                } else {
+                    ffi.write_ptr(u, UB_NEXT, ffi.read_ptr(d, GD_FREE_UBUFS))
+                    ffi.write_ptr(d, GD_FREE_UBUFS, u)
+                }
+                u = unxt
+            }
+            objc_release(ffi.read_ptr(cmd, GC_IDX_BUF))
+            objc_release(ffi.read_ptr(cmd, GC_DRAWABLE))
+            objc_release(ffi.read_ptr(cmd, GC_CMDBUF))
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            if !ffi.is_null(sh) { ffi.free(sh) }
+            ffi.free(cmd)
+            cmd = nxt
+        }
+        ffi.write_i64(d, GD_CNT_CMD, 0)
+
+        last_sub := ffi.read_ptr(d, GD_LAST_SUBMIT_CMD)
+        if !ffi.is_null(last_sub) {
+            st := c_msg_u64_0(ms, last_sub, sel_st)
+            if st >= u64(1) && st < u64(4) { c_msg_void_0(ms, last_sub, sel_wait) }
+            c_msg_void_0(ms, last_sub, sel_rel)
+            ffi.write_ptr(d, GD_LAST_SUBMIT_CMD, ffi.null())
+        }
+
+        $sw := ffi.read_ptr(d, GD_SWAPS)
+        while !ffi.is_null(sw) {
+            nxt := ffi.read_ptr(sw, GSW_NEXT)
+            for k in 0:3 {
+                inf := ffi.read_ptr(sw, GSW_INFLIGHT_0 + k * 8)
+                if !ffi.is_null(inf) {
+                    st := c_msg_u64_0(ms, inf, sel_st)
+                    if st >= u64(1) && st < u64(4) { c_msg_void_0(ms, inf, sel_wait) }
+                    c_msg_void_0(ms, inf, sel_rel)
+                }
+            }
+            objc_release(ffi.read_ptr(sw, GSW_CUR_DRAWABLE))
+            objc_release(ffi.read_ptr(sw, GSW_LAYER))
+            ffi.free(sw)
+            sw = nxt
+        }
+
+        reclaim_deferred(d)
+        $df := ffi.read_ptr(d, GD_DEFER_HEAD)
+        while !ffi.is_null(df) {
+            nxt := ffi.read_ptr(df, DR_NEXT)
+            dcmd := ffi.read_ptr(df, DR_CMD)
+            if !ffi.is_null(dcmd) {
+                st := c_msg_u64_0(ms, dcmd, sel_st)
+                if st >= u64(1) && st < u64(4) { c_msg_void_0(ms, dcmd, sel_wait) }
+                c_msg_void_0(ms, dcmd, sel_rel)
+            }
+            dobj := ffi.read_ptr(df, DR_OBJ)
+            if !ffi.is_null(dobj) { c_msg_void_0(ms, dobj, sel_rel) }
+            ffi.free(df)
+            df = nxt
+        }
+        $pdf := ffi.read_ptr(d, GD_PENDING_DEFER)
+        while !ffi.is_null(pdf) {
+            nxt := ffi.read_ptr(pdf, DR_NEXT)
+            dobj := ffi.read_ptr(pdf, DR_OBJ)
+            if !ffi.is_null(dobj) { c_msg_void_0(ms, dobj, sel_rel) }
+            ffi.free(pdf)
+            pdf = nxt
+        }
+
+        $iu := ffi.read_ptr(d, GD_INFLIGHT_UBUFS)
+        while !ffi.is_null(iu) {
+            nxt := ffi.read_ptr(iu, UB_NEXT)
+            ucmd := ffi.read_ptr(iu, UB_CMD)
+            if !ffi.is_null(ucmd) {
+                st := c_msg_u64_0(ms, ucmd, sel_st)
+                if st >= u64(1) && st < u64(4) { c_msg_void_0(ms, ucmd, sel_wait) }
+                c_msg_void_0(ms, ucmd, sel_rel)
+            }
+            c_msg_void_0(ms, ffi.read_ptr(iu, UB_MTL), sel_rel)
+            ffi.free(iu)
+            iu = nxt
+        }
+        $fu := ffi.read_ptr(d, GD_FREE_UBUFS)
+        while !ffi.is_null(fu) {
+            nxt := ffi.read_ptr(fu, UB_NEXT)
+            c_msg_void_0(ms, ffi.read_ptr(fu, UB_MTL), sel_rel)
+            ffi.free(fu)
+            fu = nxt
+        }
+
+        $frec := ffi.read_ptr(d, GD_FENCES)
+        while !ffi.is_null(frec) {
+            nxt := ffi.read_ptr(frec, GF_NEXT)
+            objc_release(ffi.read_ptr(frec, GF_STAGING))
+            objc_release(ffi.read_ptr(frec, GF_CMDBUF))
+            ffi.free(frec)
+            frec = nxt
+        }
+        $pp := ffi.read_ptr(d, GD_PIPES)
+        while !ffi.is_null(pp) {
+            nxt := ffi.read_ptr(pp, GP_NEXT)
+            objc_release(ffi.read_ptr(pp, GP_DSS))
+            objc_release(ffi.read_ptr(pp, GP_PTR))
+            ffi.free(pp)
+            pp = nxt
+        }
+        $sh := ffi.read_ptr(d, GD_SHADERS)
+        while !ffi.is_null(sh) {
+            nxt := ffi.read_ptr(sh, GSH_NEXT)
+            objc_release(ffi.read_ptr(sh, GSH_FN))
+            objc_release(ffi.read_ptr(sh, GSH_LIB))
+            ffi.free(sh)
+            sh = nxt
+        }
+        $sp := ffi.read_ptr(d, GD_SAMPS)
+        while !ffi.is_null(sp) {
+            nxt := ffi.read_ptr(sp, GS_NEXT)
+            objc_release(ffi.read_ptr(sp, GS_PTR))
+            ffi.free(sp)
+            sp = nxt
+        }
+        $tx := ffi.read_ptr(d, GD_TEXS)
+        while !ffi.is_null(tx) {
+            nxt := ffi.read_ptr(tx, GT_NEXT)
+            objc_release(ffi.read_ptr(tx, GT_PTR))
+            ffi.free(tx)
+            tx = nxt
+        }
+        $bf := ffi.read_ptr(d, GD_BUFS)
+        while !ffi.is_null(bf) {
+            nxt := ffi.read_ptr(bf, GB_NEXT)
+            objc_release(ffi.read_ptr(bf, GB_PTR))
+            ffi.free(bf)
+            bf = nxt
+        }
+        $fc := ffi.read_ptr(d, GD_FREE_CMDS)
+        while !ffi.is_null(fc) {
+            nxt := ffi.read_ptr(fc, GC_NEXT)
+            sh_b := ffi.read_ptr(fc, GC_SHADOW)
+            if !ffi.is_null(sh_b) { ffi.free(sh_b) }
+            ffi.free(fc)
+            fc = nxt
+        }
+        $ff := ffi.read_ptr(d, GD_FREE_FENCES)
+        while !ffi.is_null(ff) {
+            nxt := ffi.read_ptr(ff, GF_NEXT)
+            ffi.free(ff)
+            ff = nxt
+        }
+        $fd := ffi.read_ptr(d, GD_FREE_DEFERS)
+        while !ffi.is_null(fd) {
+            nxt := ffi.read_ptr(fd, DR_NEXT)
+            ffi.free(fd)
+            fd = nxt
+        }
+        crpd := ffi.read_ptr(d, GD_CACHED_RPD)
+        if !ffi.is_null(crpd) { c_msg_void_0(ms, crpd, sel_rel) }
+
+        if ffi.read_ptr(b, MB_LAST_DEV) == d { ffi.write_ptr(b, MB_LAST_DEV, ffi.null()) }
+        ffi.free(ffi.read_ptr(d, GD_BUF_LUT))
+        ffi.free(ffi.read_ptr(d, GD_TEX_LUT))
+        ffi.free(ffi.read_ptr(d, GD_SAMP_LUT))
+        ffi.free(ffi.read_ptr(d, GD_PIPE_LUT))
+        objc_release(ffi.read_ptr(d, GD_MTL_QUEUE))
+        objc_release(ffi.read_ptr(d, GD_MTL_DEV))
+        ffi.free(d)
+        pool_pop(pool)
+        << 0
+    }
+}
+
+pub fn be_gpu_backend(dev_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    << GPU_BACKEND_METAL
+}
+
+pub fn be_gpu_shader_formats(dev_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    << SHADER_FMT_MSL | SHADER_FMT_METALLIB
+}
+
+pub fn be_gpu_device_name(dev_id int) string {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << "" }
+    pool := pool_push()
+    unsafe {
+        nm := from_ns_string(msg0(ffi.read_ptr(d, GD_MTL_DEV), "name"))
+        pool_pop(pool)
+        << nm
+    }
+}
+
+pub fn be_gpu_stats(dev_id int) GpuStatsSnapshot {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) {
+        << GpuStatsSnapshot{buffer_count: 0, buffer_bytes: 0, texture_count: 0, texture_bytes: 0,
+            sampler_count: 0, shader_count: 0, pipeline_count: 0, compute_pipeline_count: 0,
+            encoder_count: 0, swapchain_count: 0, submission_count: 0}
+    }
+    unsafe {
+        << GpuStatsSnapshot{
+            buffer_count: ffi.read_i64(d, GD_CNT_BUF),
+            buffer_bytes: ffi.read_i64(d, GD_BYTES_BUF),
+            texture_count: ffi.read_i64(d, GD_CNT_TEX),
+            texture_bytes: ffi.read_i64(d, GD_BYTES_TEX),
+            sampler_count: ffi.read_i64(d, GD_CNT_SAMP),
+            shader_count: ffi.read_i64(d, GD_CNT_SHD),
+            pipeline_count: ffi.read_i64(d, GD_CNT_GPIPE),
+            compute_pipeline_count: ffi.read_i64(d, GD_CNT_CPIPE),
+            encoder_count: ffi.read_i64(d, GD_CNT_CMD),
+            swapchain_count: ffi.read_i64(d, GD_CNT_SWAP),
+            submission_count: ffi.read_i64(d, GD_CNT_SUB)
+        }
+    }
+}
+
+fn be_gpu_wait_idle_ptr(d c_ptr) int {
+    pool := pool_push()
+    unsafe {
+        q := ffi.read_ptr(d, GD_MTL_QUEUE)
+        cb := msg0(q, "commandBuffer")
+        if !ffi.is_null(cb) {
+            msg_v0(cb, "commit")
+            msg_v0(cb, "waitUntilCompleted")
+        }
+        reclaim_deferred(d)
+        ubuf_reclaim(d)
+    }
+    pool_pop(pool)
+    << 0
+}
+
+pub fn be_gpu_wait_idle(dev_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    << be_gpu_wait_idle_ptr(d)
+}
+
+// ----- Buffers & Transfer Buffers -----
+
+pub fn be_gpu_buffer_create(dev_id int, size_bytes int, usage int, is_transfer bool) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    if size_bytes < 1 { << core.set_error("buffer size must be positive") }
+    pool := pool_push()
+    unsafe {
+        b := mtl_blob()
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        // Shared storage (0) allows seamless CPU/GPU access on Apple Silicon; Private (32) for pure GPU
+        $opts := u64(0)
+        if !is_transfer { opts = u64(32) }
+        buf := c_msg_ptr_buf_len_opts(ffi.read_ptr(b, MB_MSG_SEND), mtl_dev, ffi.read_ptr(b, MB_SEL_NEW_BUF), u64(size_bytes), opts)
+        if ffi.is_null(buf) {
+            pool_pop(pool)
+            << core.set_error("newBufferWithLength failed")
+        }
+        rec := ffi.calloc(GB_SIZE)
+        if ffi.is_null(rec) {
+            objc_release(buf)
+            pool_pop(pool)
+            << core.set_error("buffer record allocation failed")
+        }
+        id := mtl_next_id()
+        ffi.write_i64(rec, GB_ID, id)
+        ffi.write_ptr(rec, GB_PTR, buf)
+        ffi.write_i64(rec, GB_BYTES, size_bytes)
+        ffi.write_i64(rec, GB_USAGE, usage)
+        $xf := 0
+        if is_transfer { xf = 1 }
+        ffi.write_i64(rec, GB_IS_XFER, xf)
+        ffi.write_ptr(rec, GB_NEXT, ffi.read_ptr(d, GD_BUFS))
+        ffi.write_ptr(d, GD_BUFS, rec)
+        lut_set(ffi.read_ptr(d, GD_BUF_LUT), LUT_BUF_MASK, id, rec)
+        if !is_transfer {
+            ffi.write_i64(d, GD_CNT_BUF, ffi.read_i64(d, GD_CNT_BUF) + 1)
+            ffi.write_i64(d, GD_BYTES_BUF, ffi.read_i64(d, GD_BYTES_BUF) + size_bytes)
+        }
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_buffer_close(dev_id int, buf_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_BUFS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GB_ID) == buf_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GB_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        lut_clear_if(ffi.read_ptr(d, GD_BUF_LUT), LUT_BUF_MASK, buf_id, cur)
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_BUFS, ffi.read_ptr(cur, GB_NEXT))
+        } else {
+            ffi.write_ptr(prev, GB_NEXT, ffi.read_ptr(cur, GB_NEXT))
+        }
+        if ffi.read_i64(cur, GB_IS_XFER) == 0 {
+            ffi.write_i64(d, GD_CNT_BUF, ffi.read_i64(d, GD_CNT_BUF) - 1)
+            ffi.write_i64(d, GD_BYTES_BUF, ffi.read_i64(d, GD_BYTES_BUF) - ffi.read_i64(cur, GB_BYTES))
+        }
+        defer_release_obj(d, ffi.read_ptr(cur, GB_PTR), ffi.null())
+        ffi.free(cur)
+        << 0
+    }
+}
+
+pub fn be_gpu_transfer_map(dev_id int, buf_id int) c_ptr {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << ffi.null() }
+    unsafe {
+        rec := mtl_find_buf(d, buf_id)
+        if ffi.is_null(rec) || ffi.read_i64(rec, GB_IS_XFER) == 0 { << ffi.null() }
+        ffi.write_i64(rec, GB_MAPPED, 1)
+        b := mtl_blob()
+        << c_msg_ptr_0(ffi.read_ptr(b, MB_MSG_SEND), ffi.read_ptr(rec, GB_PTR), ffi.read_ptr(b, MB_SEL_CONTENTS))
+    }
+}
+
+pub fn be_gpu_transfer_unmap(dev_id int, buf_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        rec := mtl_find_buf(d, buf_id)
+        if !ffi.is_null(rec) { ffi.write_i64(rec, GB_MAPPED, 0) }
+    }
+    << 0
+}
+
+// ----- Textures & Samplers -----
+
+pub fn be_gpu_supports_texture(dev_id int, _tex_type int, fmt int, _usage int) bool {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << false }
+    << mtl_pixel_format(fmt) != 0
+}
+
+pub fn be_gpu_texture_create(dev_id int, desc &GpuTextureDesc, byte_size int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    mtl_fmt := mtl_pixel_format(desc.format)
+    if mtl_fmt == 0 { << core.set_error("unsupported texture pixel format") }
+    pool := pool_push()
+    unsafe {
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        td := msg0(msg0(objc_cls("MTLTextureDescriptor"), "alloc"), "init")
+        if ffi.is_null(td) {
+            pool_pop(pool)
+            << core.set_error("MTLTextureDescriptor allocation failed")
+        }
+        msg_v1u(td, "setTextureType:", mtl_tex_type(desc.tex_type))
+        msg_v1u(td, "setPixelFormat:", u64(mtl_fmt))
+        msg_v1u(td, "setWidth:", u64(desc.width))
+        msg_v1u(td, "setHeight:", u64(desc.height))
+        if desc.tex_type == TEX_TYPE_3D {
+            msg_v1u(td, "setDepth:", u64(desc.depth_or_layers))
+        } else if desc.tex_type == TEX_TYPE_2D_ARRAY {
+            msg_v1u(td, "setArrayLength:", u64(desc.depth_or_layers))
+        }
+        $mips := desc.levels
+        if mips < 1 { mips = 1 }
+        msg_v1u(td, "setMipmapLevelCount:", u64(mips))
+        msg_v1u(td, "setUsage:", mtl_tex_usage(desc.usage))
+        msg_v1u(td, "setStorageMode:", u64(2)) // MTLStorageModePrivate
+
+        tex := msg1p(mtl_dev, "newTextureWithDescriptor:", td)
+        objc_release(td)
+        if ffi.is_null(tex) {
+            pool_pop(pool)
+            << core.set_error("newTextureWithDescriptor failed")
+        }
+        rec := ffi.calloc(GT_SIZE)
+        if ffi.is_null(rec) {
+            objc_release(tex)
+            pool_pop(pool)
+            << core.set_error("texture record allocation failed")
+        }
+        id := mtl_next_id()
+        ffi.write_i64(rec, GT_ID, id)
+        ffi.write_ptr(rec, GT_PTR, tex)
+        ffi.write_i64(rec, GT_TYPE, desc.tex_type)
+        ffi.write_i64(rec, GT_FMT, desc.format)
+        ffi.write_i64(rec, GT_W, desc.width)
+        ffi.write_i64(rec, GT_H, desc.height)
+        ffi.write_i64(rec, GT_D, desc.depth_or_layers)
+        ffi.write_i64(rec, GT_LEVELS, mips)
+        ffi.write_i64(rec, GT_USAGE, desc.usage)
+        ffi.write_i64(rec, GT_BYTES, byte_size)
+        ffi.write_ptr(rec, GT_NEXT, ffi.read_ptr(d, GD_TEXS))
+        ffi.write_ptr(d, GD_TEXS, rec)
+        lut_set(ffi.read_ptr(d, GD_TEX_LUT), LUT_TEX_MASK, id, rec)
+        ffi.write_i64(d, GD_CNT_TEX, ffi.read_i64(d, GD_CNT_TEX) + 1)
+        ffi.write_i64(d, GD_BYTES_TEX, ffi.read_i64(d, GD_BYTES_TEX) + byte_size)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_texture_close(dev_id int, tex_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_TEXS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GT_ID) == tex_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GT_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        lut_clear_if(ffi.read_ptr(d, GD_TEX_LUT), LUT_TEX_MASK, tex_id, cur)
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_TEXS, ffi.read_ptr(cur, GT_NEXT))
+        } else {
+            ffi.write_ptr(prev, GT_NEXT, ffi.read_ptr(cur, GT_NEXT))
+        }
+        ffi.write_i64(d, GD_CNT_TEX, ffi.read_i64(d, GD_CNT_TEX) - 1)
+        ffi.write_i64(d, GD_BYTES_TEX, ffi.read_i64(d, GD_BYTES_TEX) - ffi.read_i64(cur, GT_BYTES))
+        defer_release_obj(d, ffi.read_ptr(cur, GT_PTR), ffi.null())
+        ffi.free(cur)
+        << 0
+    }
+}
+
+fn mtl_addr_mode(m int) u64 {
+    if m == ADDR_REPEAT { << u64(2) }
+    if m == ADDR_MIRRORED_REPEAT { << u64(3) }
+    << u64(0) // ClampToEdge
+}
+
+pub fn be_gpu_sampler_create(dev_id int, desc &GpuSamplerDesc) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    pool := pool_push()
+    unsafe {
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        sd := msg0(msg0(objc_cls("MTLSamplerDescriptor"), "alloc"), "init")
+        if ffi.is_null(sd) {
+            pool_pop(pool)
+            << core.set_error("MTLSamplerDescriptor allocation failed")
+        }
+        msg_v1u(sd, "setMinFilter:", u64(desc.min_filter))
+        msg_v1u(sd, "setMagFilter:", u64(desc.mag_filter))
+        $mip_f := u64(1)
+        if desc.mip_filter == FILTER_LINEAR { mip_f = u64(2) }
+        msg_v1u(sd, "setMipFilter:", mip_f)
+        msg_v1u(sd, "setSAddressMode:", mtl_addr_mode(desc.address_u))
+        msg_v1u(sd, "setTAddressMode:", mtl_addr_mode(desc.address_v))
+        msg_v1u(sd, "setRAddressMode:", mtl_addr_mode(desc.address_w))
+        c_msg_void_1f32(msg_send_fn(), sd, objc_sel("setLodMinClamp:"), f32(desc.min_lod))
+        c_msg_void_1f32(msg_send_fn(), sd, objc_sel("setLodMaxClamp:"), f32(desc.max_lod))
+
+        samp := msg1p(mtl_dev, "newSamplerStateWithDescriptor:", sd)
+        objc_release(sd)
+        if ffi.is_null(samp) {
+            pool_pop(pool)
+            << core.set_error("newSamplerStateWithDescriptor failed")
+        }
+        rec := ffi.calloc(GS_SIZE)
+        id := mtl_next_id()
+        ffi.write_i64(rec, GS_ID, id)
+        ffi.write_ptr(rec, GS_PTR, samp)
+        ffi.write_ptr(rec, GS_NEXT, ffi.read_ptr(d, GD_SAMPS))
+        ffi.write_ptr(d, GD_SAMPS, rec)
+        lut_set(ffi.read_ptr(d, GD_SAMP_LUT), LUT_SAMP_MASK, id, rec)
+        ffi.write_i64(d, GD_CNT_SAMP, ffi.read_i64(d, GD_CNT_SAMP) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_sampler_close(dev_id int, samp_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_SAMPS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GS_ID) == samp_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GS_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        lut_clear_if(ffi.read_ptr(d, GD_SAMP_LUT), LUT_SAMP_MASK, samp_id, cur)
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_SAMPS, ffi.read_ptr(cur, GS_NEXT))
+        } else {
+            ffi.write_ptr(prev, GS_NEXT, ffi.read_ptr(cur, GS_NEXT))
+        }
+        ffi.write_i64(d, GD_CNT_SAMP, ffi.read_i64(d, GD_CNT_SAMP) - 1)
+        defer_release_obj(d, ffi.read_ptr(cur, GS_PTR), ffi.null())
+        ffi.free(cur)
+        << 0
+    }
+}
+
+// ----- Shaders (MSL & Metallib) -----
+
+pub fn be_gpu_shader_create(dev_id int, desc &GpuShaderDesc) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    if desc.code.len == 0 || desc.entrypoint.len == 0 {
+        << core.set_error("shader code and entrypoint must be non-empty")
+    }
+    if desc.format != SHADER_FMT_MSL && desc.format != SHADER_FMT_METALLIB {
+        << core.set_error("Metal supports only MSL and METALLIB shaders")
+    }
+    pool := pool_push()
+    unsafe {
+        b := mtl_blob()
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        err_box := ffi.calloc(8)
+        $lib := ffi.null()
+        if desc.format == SHADER_FMT_MSL {
+            src_buf := ffi.malloc(desc.code.len + 1)
+            ffi.copy_bytes_to(src_buf, &desc.code, 0, desc.code.len)
+            ffi.write_u8(src_buf, desc.code.len, u8(0))
+            ns_src := msg1p(objc_cls("NSString"), "stringWithUTF8String:", src_buf)
+            ffi.free(src_buf)
+            lib = c_msg_ptr_3pp_err(msg_send_fn(), mtl_dev, objc_sel("newLibraryWithSource:options:error:"), ns_src, ffi.null(), err_box)
+        } else {
+            dd_fn := ffi.read_ptr(b, MB_DISPATCH_DATA)
+            if ffi.is_null(dd_fn) {
+                ffi.free(err_box)
+                pool_pop(pool)
+                << core.set_error("dispatch_data_create unavailable for metallib")
+            }
+            ddata := c_dispatch_data_create(dd_fn, ffi.bytes_ptr(&desc.code), u64(desc.code.len), ffi.null(), ffi.null())
+            lib = c_msg_ptr_2p_err(msg_send_fn(), mtl_dev, objc_sel("newLibraryWithData:error:"), ddata, err_box)
+            if !ffi.is_null(ddata) {
+                c_cf_release(ffi.read_ptr(objc_blob(), OBJC_OFF_CF_RELEASE), ddata)
+            }
+        }
+        if ffi.is_null(lib) {
+            msg := mtl_nserror_text(err_box)
+            ffi.free(err_box)
+            pool_pop(pool)
+            << core.set_error("shader compile failed: " + msg)
+        }
+        ffi.free(err_box)
+        ns_entry := ns_string(&desc.entrypoint)
+        mtl_fn := msg1p(lib, "newFunctionWithName:", ns_entry)
+        if ffi.is_null(mtl_fn) {
+            objc_release(lib)
+            pool_pop(pool)
+            << core.set_error("shader entrypoint not found: " + desc.entrypoint)
+        }
+        rec := ffi.calloc(GSH_SIZE)
+        id := mtl_next_id()
+        ffi.write_i64(rec, GSH_ID, id)
+        ffi.write_ptr(rec, GSH_LIB, lib)
+        ffi.write_ptr(rec, GSH_FN, mtl_fn)
+        ffi.write_i64(rec, GSH_STAGE, desc.stage)
+        ffi.write_i64(rec, GSH_NSAMP, desc.num_samplers)
+        ffi.write_i64(rec, GSH_NSTEX, desc.num_storage_textures)
+        ffi.write_i64(rec, GSH_NSBUF, desc.num_storage_buffers)
+        ffi.write_i64(rec, GSH_NUNIF, desc.num_uniform_buffers)
+        ffi.write_ptr(rec, GSH_NEXT, ffi.read_ptr(d, GD_SHADERS))
+        ffi.write_ptr(d, GD_SHADERS, rec)
+        ffi.write_i64(d, GD_CNT_SHD, ffi.read_i64(d, GD_CNT_SHD) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_shader_close(dev_id int, shd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_SHADERS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GSH_ID) == shd_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GSH_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_SHADERS, ffi.read_ptr(cur, GSH_NEXT))
+        } else {
+            ffi.write_ptr(prev, GSH_NEXT, ffi.read_ptr(cur, GSH_NEXT))
+        }
+        ffi.write_i64(d, GD_CNT_SHD, ffi.read_i64(d, GD_CNT_SHD) - 1)
+        defer_release_obj(d, ffi.read_ptr(cur, GSH_FN), ffi.null())
+        defer_release_obj(d, ffi.read_ptr(cur, GSH_LIB), ffi.null())
+        ffi.free(cur)
+        << 0
+    }
+}
+
+// ----- Graphics & Compute Pipelines -----
+
+pub fn be_gpu_graphics_pipeline_create(dev_id int, desc &GpuGraphicsPipelineDesc) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        vs := mtl_find_rec(ffi.read_ptr(d, GD_SHADERS), desc.vertex_shader, GSH_NEXT)
+        fs := mtl_find_rec(ffi.read_ptr(d, GD_SHADERS), desc.fragment_shader, GSH_NEXT)
+        if ffi.is_null(vs) || ffi.is_null(fs) {
+            << core.set_error("invalid vertex or fragment shader handle")
+        }
+        pool := pool_push()
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        rpd := msg0(msg0(objc_cls("MTLRenderPipelineDescriptor"), "alloc"), "init")
+        msg_v1p(rpd, "setVertexFunction:", ffi.read_ptr(vs, GSH_FN))
+        msg_v1p(rpd, "setFragmentFunction:", ffi.read_ptr(fs, GSH_FN))
+
+        // Vertex descriptor: SDL3/Metal convention maps vertex slot i -> Metal buffer(30 - i)
+        if desc.vertex_buffers.len > 0 || desc.vertex_attrs.len > 0 {
+            vd := msg0(objc_cls("MTLVertexDescriptor"), "vertexDescriptor")
+            layouts := msg0(vd, "layouts")
+            attrs := msg0(vd, "attributes")
+            for i in 0:desc.vertex_buffers.len {
+                vb := &desc.vertex_buffers[i]
+                mtl_slot := 30 - vb.slot
+                if mtl_slot >= 0 && mtl_slot <= 30 {
+                    ld := msg1u(layouts, "objectAtIndexedSubscript:", u64(mtl_slot))
+                    msg_v1u(ld, "setStride:", u64(vb.pitch))
+                    $sf := u64(1) // PerVertex
+                    if vb.instance_step { sf = u64(2) }
+                    msg_v1u(ld, "setStepFunction:", sf)
+                    msg_v1u(ld, "setStepRate:", u64(1))
+                }
+            }
+            for i in 0:desc.vertex_attrs.len {
+                va := &desc.vertex_attrs[i]
+                mtl_slot := 30 - va.buffer_slot
+                if va.location >= 0 && va.location < 31 && mtl_slot >= 0 && mtl_slot <= 30 {
+                    ad := msg1u(attrs, "objectAtIndexedSubscript:", u64(va.location))
+                    msg_v1u(ad, "setFormat:", mtl_vertex_fmt(va.format))
+                    msg_v1u(ad, "setOffset:", u64(va.offset))
+                    msg_v1u(ad, "setBufferIndex:", u64(mtl_slot))
+                }
+            }
+            msg_v1p(rpd, "setVertexDescriptor:", vd)
+        }
+
+        // Color attachments (MRT up to 4)
+        cas := msg0(rpd, "colorAttachments")
+        for i in 0:desc.color_targets.len {
+            if i >= 4 { <- }
+            ct := &desc.color_targets[i]
+            ca := msg1u(cas, "objectAtIndexedSubscript:", u64(i))
+            msg_v1u(ca, "setPixelFormat:", u64(mtl_pixel_format(ct.format)))
+            if ct.blend_mode != BLEND_NONE {
+                msg_v1b(ca, "setBlendingEnabled:", true)
+                msg_v1u(ca, "setRgbBlendOperation:", u64(0))
+                msg_v1u(ca, "setAlphaBlendOperation:", u64(0))
+                if ct.blend_mode == BLEND_ALPHA {
+                    msg_v1u(ca, "setSourceRGBBlendFactor:", u64(4)) // SourceAlpha
+                    msg_v1u(ca, "setDestinationRGBBlendFactor:", u64(5)) // OneMinusSourceAlpha
+                    msg_v1u(ca, "setSourceAlphaBlendFactor:", u64(1)) // One
+                    msg_v1u(ca, "setDestinationAlphaBlendFactor:", u64(5))
+                } else if ct.blend_mode == BLEND_PREMULTIPLIED {
+                    msg_v1u(ca, "setSourceRGBBlendFactor:", u64(1))
+                    msg_v1u(ca, "setDestinationRGBBlendFactor:", u64(5))
+                    msg_v1u(ca, "setSourceAlphaBlendFactor:", u64(1))
+                    msg_v1u(ca, "setDestinationAlphaBlendFactor:", u64(5))
+                } else if ct.blend_mode == BLEND_ADDITIVE {
+                    msg_v1u(ca, "setSourceRGBBlendFactor:", u64(4))
+                    msg_v1u(ca, "setDestinationRGBBlendFactor:", u64(1))
+                    msg_v1u(ca, "setSourceAlphaBlendFactor:", u64(1))
+                    msg_v1u(ca, "setDestinationAlphaBlendFactor:", u64(1))
+                }
+            }
+        }
+
+        $dss := ffi.null()
+        if desc.has_depth {
+            dfmt := mtl_pixel_format(desc.depth_format)
+            msg_v1u(rpd, "setDepthAttachmentPixelFormat:", u64(dfmt))
+            dsd := msg0(msg0(objc_cls("MTLDepthStencilDescriptor"), "alloc"), "init")
+            $cmp := u64(7) // Always
+            if desc.depth_test && desc.depth_compare >= 1 && desc.depth_compare <= 8 {
+                cmp = u64(desc.depth_compare - 1)
+            }
+            msg_v1u(dsd, "setDepthCompareFunction:", cmp)
+            msg_v1b(dsd, "setDepthWriteEnabled:", desc.depth_write)
+            dss = msg1p(mtl_dev, "newDepthStencilStateWithDescriptor:", dsd)
+            objc_release(dsd)
+        }
+
+        err_box := ffi.calloc(8)
+        pso := c_msg_ptr_2p_err(msg_send_fn(), mtl_dev, objc_sel("newRenderPipelineStateWithDescriptor:error:"), rpd, err_box)
+        objc_release(rpd)
+        if ffi.is_null(pso) {
+            msg := mtl_nserror_text(err_box)
+            ffi.free(err_box)
+            objc_release(dss)
+            pool_pop(pool)
+            << core.set_error("newRenderPipelineState failed: " + msg)
+        }
+        ffi.free(err_box)
+
+        rec := ffi.calloc(GP_SIZE)
+        id := mtl_next_id()
+        ffi.write_i64(rec, GP_ID, id)
+        ffi.write_i64(rec, GP_IS_COMPUTE, 0)
+        ffi.write_ptr(rec, GP_PTR, pso)
+        ffi.write_ptr(rec, GP_DSS, dss)
+        ffi.write_i64(rec, GP_TOPO, desc.topology)
+        ffi.write_i64(rec, GP_CULL, desc.cull_mode)
+        ffi.write_i64(rec, GP_FRONT, desc.front_face)
+        ffi.write_i64(rec, GP_VS_UNIF, ffi.read_i64(vs, GSH_NUNIF))
+        ffi.write_i64(rec, GP_VS_SAMP, ffi.read_i64(vs, GSH_NSAMP))
+        ffi.write_i64(rec, GP_FS_UNIF, ffi.read_i64(fs, GSH_NUNIF))
+        ffi.write_i64(rec, GP_FS_SAMP, ffi.read_i64(fs, GSH_NSAMP))
+        ffi.write_ptr(rec, GP_NEXT, ffi.read_ptr(d, GD_PIPES))
+        ffi.write_ptr(d, GD_PIPES, rec)
+        lut_set(ffi.read_ptr(d, GD_PIPE_LUT), LUT_PIPE_MASK, id, rec)
+        ffi.write_i64(d, GD_CNT_GPIPE, ffi.read_i64(d, GD_CNT_GPIPE) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_compute_pipeline_create(dev_id int, shd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        sh := mtl_find_rec(ffi.read_ptr(d, GD_SHADERS), shd_id, GSH_NEXT)
+        if ffi.is_null(sh) { << core.set_error("invalid compute shader handle") }
+        pool := pool_push()
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        err_box := ffi.calloc(8)
+        pso := c_msg_ptr_2p_err(msg_send_fn(), mtl_dev, objc_sel("newComputePipelineStateWithFunction:error:"), ffi.read_ptr(sh, GSH_FN), err_box)
+        if ffi.is_null(pso) {
+            msg := mtl_nserror_text(err_box)
+            ffi.free(err_box)
+            pool_pop(pool)
+            << core.set_error("newComputePipelineState failed: " + msg)
+        }
+        ffi.free(err_box)
+        rec := ffi.calloc(GP_SIZE)
+        id := mtl_next_id()
+        ffi.write_i64(rec, GP_ID, id)
+        ffi.write_i64(rec, GP_IS_COMPUTE, 1)
+        ffi.write_ptr(rec, GP_PTR, pso)
+        ffi.write_i64(rec, GP_CS_UNIF, ffi.read_i64(sh, GSH_NUNIF))
+        ffi.write_i64(rec, GP_CS_SAMP, ffi.read_i64(sh, GSH_NSAMP))
+        ffi.write_ptr(rec, GP_NEXT, ffi.read_ptr(d, GD_PIPES))
+        ffi.write_ptr(d, GD_PIPES, rec)
+        lut_set(ffi.read_ptr(d, GD_PIPE_LUT), LUT_PIPE_MASK, id, rec)
+        ffi.write_i64(d, GD_CNT_CPIPE, ffi.read_i64(d, GD_CNT_CPIPE) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_pipeline_close(dev_id int, pipe_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_PIPES)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GP_ID) == pipe_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GP_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        lut_clear_if(ffi.read_ptr(d, GD_PIPE_LUT), LUT_PIPE_MASK, pipe_id, cur)
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_PIPES, ffi.read_ptr(cur, GP_NEXT))
+        } else {
+            ffi.write_ptr(prev, GP_NEXT, ffi.read_ptr(cur, GP_NEXT))
+        }
+        if ffi.read_i64(cur, GP_IS_COMPUTE) != 0 {
+            ffi.write_i64(d, GD_CNT_CPIPE, ffi.read_i64(d, GD_CNT_CPIPE) - 1)
+        } else {
+            ffi.write_i64(d, GD_CNT_GPIPE, ffi.read_i64(d, GD_CNT_GPIPE) - 1)
+        }
+        defer_release_obj(d, ffi.read_ptr(cur, GP_DSS), ffi.null())
+        defer_release_obj(d, ffi.read_ptr(cur, GP_PTR), ffi.null())
+        ffi.free(cur)
+        << 0
+    }
+}
+
+// ----- Swapchain (CAMetalLayer) -----
+
+pub fn be_gpu_swapchain_open(dev_id int, win_id int, present_mode int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    nsview := be_window_native_view(win_id)
+    if ffi.is_null(nsview) { << core.set_error("closed or invalid window for swapchain") }
+    pool := pool_push()
+    unsafe {
+        layer := msg0(objc_cls("CAMetalLayer"), "layer")
+        if ffi.is_null(layer) {
+            pool_pop(pool)
+            << core.set_error("CAMetalLayer creation failed")
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        _ := objc_retain(layer)
+        mtl_dev := ffi.read_ptr(d, GD_MTL_DEV)
+        c_msg_void_1p(ms, layer, objc_sel("setDevice:"), mtl_dev)
+        c_msg_void_1u(ms, layer, objc_sel("setPixelFormat:"), u64(80)) // BGRA8Unorm
+        c_msg_void_1b(ms, layer, ffi.read_ptr(b, MB_SEL_SET_FB_ONLY), u8(1))
+        $max_dr := u64(3)
+        if present_mode == PRESENT_IMMEDIATE { max_dr = u64(2) }
+        c_msg_void_1u(ms, layer, ffi.read_ptr(b, MB_SEL_SET_MAX_DRAWABLES), max_dr)
+        c_msg_void_1b(ms, layer, ffi.read_ptr(b, MB_SEL_SET_ALLOWS_TIMEOUT), u8(1))
+        $vsync_b := u8(0)
+        if present_mode == PRESENT_VSYNC { vsync_b = u8(1) }
+        c_msg_void_1b(ms, layer, ffi.read_ptr(b, MB_SEL_SET_DISPLAY_SYNC), vsync_b)
+
+        st := be_window_state(win_id)
+        $pw := st.pixel_width
+        $ph := st.pixel_height
+        if pw < 1 { pw = 1 }
+        if ph < 1 { ph = 1 }
+        c_msg_void_1f64(ms, layer, ffi.read_ptr(b, MB_SEL_SET_CONTENTS_SCALE), st.scale)
+        c_msg_void_size(ms, layer, ffi.read_ptr(b, MB_SEL_SET_DRAWABLE_SZ), NSSize{width: f64(pw), height: f64(ph)})
+        c_msg_void_1p(ms, nsview, objc_sel("setLayer:"), layer)
+        c_msg_void_1b(ms, nsview, objc_sel("setWantsLayer:"), u8(1))
+
+        rec := ffi.calloc(GSW_SIZE)
+        id := mtl_next_id()
+        ffi.write_i64(rec, GSW_ID, id)
+        ffi.write_ptr(rec, GSW_LAYER, layer)
+        ffi.write_i64(rec, GSW_WIN_ID, win_id)
+        ffi.write_i64(rec, GSW_FMT, 5) // BGRA8_UNORM
+        ffi.write_i64(rec, GSW_W, pw)
+        ffi.write_i64(rec, GSW_H, ph)
+        ffi.write_i64(rec, GSW_MODE, present_mode)
+        $max_inf := 2
+        if present_mode == PRESENT_MAILBOX { max_inf = 3 }
+        ffi.write_i64(rec, GSW_MAX_INFLIGHT, max_inf)
+        ffi.write_ptr(rec, GSW_NEXT, ffi.read_ptr(d, GD_SWAPS))
+        ffi.write_ptr(d, GD_SWAPS, rec)
+        ffi.write_i64(d, GD_CNT_SWAP, ffi.read_i64(d, GD_CNT_SWAP) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+pub fn be_gpu_swapchain_format(dev_id int, swap_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        sw := mtl_find_rec(ffi.read_ptr(d, GD_SWAPS), swap_id, GSW_NEXT)
+        if ffi.is_null(sw) { << 0 }
+        << ffi.read_i64(sw, GSW_FMT)
+    }
+}
+
+pub fn be_gpu_swapchain_acquire(dev_id int, swap_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        sw := mtl_find_rec(ffi.read_ptr(d, GD_SWAPS), swap_id, GSW_NEXT)
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(sw) || ffi.is_null(cmd) {
+            << core.set_error("invalid swapchain or command encoder")
+        }
+        pool := pool_push()
+        win_id := ffi.read_i64(sw, GSW_WIN_ID)
+        st := be_window_state(win_id)
+        $pw := st.pixel_width
+        $ph := st.pixel_height
+        if pw < 1 { pw = 1 }
+        if ph < 1 { ph = 1 }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        $max_inf := ffi.read_i64(sw, GSW_MAX_INFLIGHT)
+        if max_inf < 1 || max_inf > 3 { max_inf = 2 }
+        inf_idx := ffi.read_i64(sw, GSW_INFLIGHT_IDX) % max_inf
+        prev_inf := ffi.read_ptr(sw, GSW_INFLIGHT_0 + inf_idx * 8)
+        if !ffi.is_null(prev_inf) {
+            if c_msg_u64_0(ms, prev_inf, ffi.read_ptr(b, MB_SEL_STATUS)) < u64(4) {
+                c_msg_void_0(ms, prev_inf, ffi.read_ptr(b, MB_SEL_WAIT_COMPLETED))
+            }
+            c_msg_void_0(ms, prev_inf, ffi.read_ptr(b, MB_SEL_RELEASE))
+            ffi.write_ptr(sw, GSW_INFLIGHT_0 + inf_idx * 8, ffi.null())
+            reclaim_deferred(d)
+            ubuf_reclaim(d)
+        }
+        layer := ffi.read_ptr(sw, GSW_LAYER)
+        if pw != ffi.read_i64(sw, GSW_W) || ph != ffi.read_i64(sw, GSW_H) {
+            c_msg_void_1f64(ms, layer, ffi.read_ptr(b, MB_SEL_SET_CONTENTS_SCALE), st.scale)
+            c_msg_void_size(ms, layer, ffi.read_ptr(b, MB_SEL_SET_DRAWABLE_SZ), NSSize{width: f64(pw), height: f64(ph)})
+            ffi.write_i64(sw, GSW_W, pw)
+            ffi.write_i64(sw, GSW_H, ph)
+        }
+        drawable := c_msg_ptr_0(ms, layer, ffi.read_ptr(b, MB_SEL_NEXT_DRAWABLE))
+        if ffi.is_null(drawable) {
+            pool_pop(pool)
+            << core.set_error("CAMetalLayer nextDrawable returned null")
+        }
+        _ := c_msg_ptr_0(ms, drawable, ffi.read_ptr(b, MB_SEL_RETAIN))
+        tex := c_msg_ptr_0(ms, drawable, ffi.read_ptr(b, MB_SEL_TEXTURE))
+        _ := c_msg_ptr_0(ms, tex, ffi.read_ptr(b, MB_SEL_RETAIN))
+
+        // Recycle previous transient swapchain GpuTexRec if present
+        old_tid := ffi.read_i64(sw, GSW_CUR_TEX_ID)
+        if old_tid > 0 {
+            _ := be_gpu_texture_close(dev_id, old_tid)
+            ffi.write_i64(sw, GSW_CUR_TEX_ID, 0)
+        }
+        old_drw := ffi.read_ptr(sw, GSW_CUR_DRAWABLE)
+        if !ffi.is_null(old_drw) {
+            c_msg_void_0(ms, old_drw, ffi.read_ptr(b, MB_SEL_RELEASE))
+            ffi.write_ptr(sw, GSW_CUR_DRAWABLE, ffi.null())
+        }
+
+        // Wrap drawable texture in a transient GpuTexRec
+        trec := ffi.calloc(GT_SIZE)
+        tid := mtl_next_id()
+        ffi.write_i64(trec, GT_ID, tid)
+        ffi.write_ptr(trec, GT_PTR, tex)
+        ffi.write_i64(trec, GT_TYPE, TEX_TYPE_2D)
+        ffi.write_i64(trec, GT_FMT, 5) // BGRA8_UNORM
+        ffi.write_i64(trec, GT_W, pw)
+        ffi.write_i64(trec, GT_H, ph)
+        ffi.write_i64(trec, GT_D, 1)
+        ffi.write_i64(trec, GT_LEVELS, 1)
+        ffi.write_ptr(trec, GT_NEXT, ffi.read_ptr(d, GD_TEXS))
+        ffi.write_ptr(d, GD_TEXS, trec)
+        lut_set(ffi.read_ptr(d, GD_TEX_LUT), LUT_TEX_MASK, tid, trec)
+        ffi.write_i64(d, GD_CNT_TEX, ffi.read_i64(d, GD_CNT_TEX) + 1)
+
+        ffi.write_ptr(cmd, GC_DRAWABLE, drawable)
+        ffi.write_ptr(cmd, GC_SWAP_REC, sw)
+        ffi.write_i64(sw, GSW_CUR_TEX_ID, tid)
+        pool_pop(pool)
+        << tid
+    }
+}
+
+pub fn be_gpu_swapchain_close(dev_id int, swap_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_SWAPS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GSW_ID) == swap_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GSW_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_SWAPS, ffi.read_ptr(cur, GSW_NEXT))
+        } else {
+            ffi.write_ptr(prev, GSW_NEXT, ffi.read_ptr(cur, GSW_NEXT))
+        }
+        ffi.write_i64(d, GD_CNT_SWAP, ffi.read_i64(d, GD_CNT_SWAP) - 1)
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_wait := ffi.read_ptr(b, MB_SEL_WAIT_COMPLETED)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        sel_st := ffi.read_ptr(b, MB_SEL_STATUS)
+        for k in 0:3 {
+            inf := ffi.read_ptr(cur, GSW_INFLIGHT_0 + k * 8)
+            if !ffi.is_null(inf) {
+                if c_msg_u64_0(ms, inf, sel_st) < u64(4) { c_msg_void_0(ms, inf, sel_wait) }
+                c_msg_void_0(ms, inf, sel_rel)
+            }
+        }
+        old_tid := ffi.read_i64(cur, GSW_CUR_TEX_ID)
+        if old_tid > 0 {
+            _ := be_gpu_texture_close(dev_id, old_tid)
+        }
+        objc_release(ffi.read_ptr(cur, GSW_CUR_DRAWABLE))
+        objc_release(ffi.read_ptr(cur, GSW_LAYER))
+        ffi.free(cur)
+        << 0
+    }
+}
+
+// ----- Command Encoder, Copy/Render/Compute Passes, Fences, Readbacks -----
+
+pub fn be_gpu_cmd_begin(dev_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    reclaim_deferred(d)
+    ubuf_reclaim(d)
+    pool := pool_push()
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        q := ffi.read_ptr(d, GD_MTL_QUEUE)
+        $sel_cb := ffi.read_ptr(b, MB_SEL_CMD_BUF_UNRET)
+        if ffi.is_null(sel_cb) { sel_cb = ffi.read_ptr(b, MB_SEL_CMD_BUF) }
+        $cb := c_msg_ptr_0(ms, q, sel_cb)
+        if ffi.is_null(cb) { cb = c_msg_ptr_0(ms, q, ffi.read_ptr(b, MB_SEL_CMD_BUF)) }
+        if ffi.is_null(cb) {
+            pool_pop(pool)
+            << core.set_error("commandBuffer allocation failed")
+        }
+        _ := c_msg_ptr_0(ms, cb, ffi.read_ptr(b, MB_SEL_RETAIN))
+        $rec := ffi.read_ptr(d, GD_FREE_CMDS)
+        if !ffi.is_null(rec) {
+            ffi.write_ptr(d, GD_FREE_CMDS, ffi.read_ptr(rec, GC_NEXT))
+            sh := ffi.read_ptr(rec, GC_SHADOW)
+            ffi.memset(rec, 0, GC_SIZE)
+            ffi.write_ptr(rec, GC_SHADOW, sh)
+        } else {
+            rec = ffi.calloc(GC_SIZE)
+            if !ffi.is_null(rec) {
+                sh := ffi.calloc(SH_SIZE)
+                if ffi.is_null(sh) {
+                    ffi.free(rec)
+                    rec = ffi.null()
+                } else {
+                    ffi.write_ptr(rec, GC_SHADOW, sh)
+                }
+            }
+        }
+        if ffi.is_null(rec) {
+            c_msg_void_0(ms, cb, ffi.read_ptr(b, MB_SEL_RELEASE))
+            pool_pop(pool)
+            << core.set_error("command record allocation failed")
+        }
+        id := mtl_next_id()
+        ffi.write_i64(rec, GC_ID, id)
+        ffi.write_ptr(rec, GC_CMDBUF, cb)
+        ffi.write_ptr(rec, GC_NEXT, ffi.read_ptr(d, GD_CMDS))
+        ffi.write_ptr(d, GD_CMDS, rec)
+        ffi.write_ptr(d, GD_LAST_CMD, rec)
+        ffi.write_i64(d, GD_CNT_CMD, ffi.read_i64(d, GD_CNT_CMD) + 1)
+        pool_pop(pool)
+        << id
+    }
+}
+
+fn remove_cmd_rec(d c_ptr, cmd_id int) c_ptr {
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_CMDS)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GC_ID) == cmd_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GC_NEXT)
+        }
+        if ffi.is_null(cur) { << ffi.null() }
+        if ffi.read_ptr(d, GD_LAST_CMD) == cur { ffi.write_ptr(d, GD_LAST_CMD, ffi.null()) }
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_CMDS, ffi.read_ptr(cur, GC_NEXT))
+        } else {
+            ffi.write_ptr(prev, GC_NEXT, ffi.read_ptr(cur, GC_NEXT))
+        }
+        ffi.write_i64(d, GD_CNT_CMD, ffi.read_i64(d, GD_CNT_CMD) - 1)
+        << cur
+    }
+}
+
+pub fn be_gpu_cmd_cancel(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    cmd := remove_cmd_rec(d, cmd_id)
+    if ffi.is_null(cmd) { << 0 }
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        end_active_encoders(cmd)
+        $u := ffi.read_ptr(cmd, GC_UBUFS)
+        while !ffi.is_null(u) {
+            unxt := ffi.read_ptr(u, UB_NEXT)
+            if ffi.read_i64(u, UB_OVERSIZED) != 0 {
+                c_msg_void_0(ms, ffi.read_ptr(u, UB_MTL), sel_rel)
+                ffi.free(u)
+            } else {
+                ffi.write_ptr(u, UB_NEXT, ffi.read_ptr(d, GD_FREE_UBUFS))
+                ffi.write_ptr(d, GD_FREE_UBUFS, u)
+            }
+            u = unxt
+        }
+        objc_release(ffi.read_ptr(cmd, GC_IDX_BUF))
+        objc_release(ffi.read_ptr(cmd, GC_DRAWABLE))
+        objc_release(ffi.read_ptr(cmd, GC_CMDBUF))
+        recycle_cmd_rec(d, cmd)
+        if ffi.read_i64(d, GD_CNT_CMD) == 0 && !ffi.is_null(ffi.read_ptr(d, GD_PENDING_DEFER)) {
+            flush_pending_defers_with_cmd(d, ffi.null())
+        }
+    }
+    << 0
+}
+
+fn end_active_encoders(cmd c_ptr) {
+    unsafe {
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_end := ffi.read_ptr(b, MB_SEL_END_ENCODING)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+        if !ffi.is_null(ce) {
+            c_msg_void_0(ms, ce, sel_end)
+            c_msg_void_0(ms, ce, sel_rel)
+            ffi.write_ptr(cmd, GC_COPY_ENC, ffi.null())
+        }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if !ffi.is_null(re) {
+            c_msg_void_0(ms, re, sel_end)
+            c_msg_void_0(ms, re, sel_rel)
+            ffi.write_ptr(cmd, GC_REN_ENC, ffi.null())
+        }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if !ffi.is_null(ke) {
+            c_msg_void_0(ms, ke, sel_end)
+            c_msg_void_0(ms, ke, sel_rel)
+            ffi.write_ptr(cmd, GC_CMP_ENC, ffi.null())
+        }
+    }
+}
+
+pub fn be_gpu_cmd_submit(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    cmd := remove_cmd_rec(d, cmd_id)
+    if ffi.is_null(cmd) { << core.set_error("invalid or already submitted command encoder") }
+    pool := pool_push()
+    unsafe {
+        end_active_encoders(cmd)
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sel_ret := ffi.read_ptr(b, MB_SEL_RETAIN)
+        sel_rel := ffi.read_ptr(b, MB_SEL_RELEASE)
+        cb := ffi.read_ptr(cmd, GC_CMDBUF)
+        ibuf := ffi.read_ptr(cmd, GC_IDX_BUF)
+        if !ffi.is_null(ibuf) { defer_release_obj(d, ibuf, cb) }
+        drw := ffi.read_ptr(cmd, GC_DRAWABLE)
+        sw := ffi.read_ptr(cmd, GC_SWAP_REC)
+        if !ffi.is_null(drw) {
+            c_msg_void_1p(ms, cb, ffi.read_ptr(b, MB_SEL_PRESENT_DRAWABLE), drw)
+            defer_release_obj(d, drw, cb)
+            if !ffi.is_null(sw) {
+                $max_inf := ffi.read_i64(sw, GSW_MAX_INFLIGHT)
+                if max_inf < 1 || max_inf > 3 { max_inf = 2 }
+                inf_idx := ffi.read_i64(sw, GSW_INFLIGHT_IDX) % max_inf
+                old_inf := ffi.read_ptr(sw, GSW_INFLIGHT_0 + inf_idx * 8)
+                if !ffi.is_null(old_inf) { c_msg_void_0(ms, old_inf, sel_rel) }
+                _ := c_msg_ptr_0(ms, cb, sel_ret)
+                ffi.write_ptr(sw, GSW_INFLIGHT_0 + inf_idx * 8, cb)
+                ffi.write_i64(sw, GSW_INFLIGHT_IDX, (inf_idx + 1) % max_inf)
+            }
+        }
+        if !ffi.is_null(ffi.read_ptr(d, GD_PENDING_DEFER)) {
+            flush_pending_defers_with_cmd(d, cb)
+        }
+        $ub := ffi.read_ptr(cmd, GC_UBUFS)
+        while !ffi.is_null(ub) {
+            unxt := ffi.read_ptr(ub, UB_NEXT)
+            _ := c_msg_ptr_0(ms, cb, sel_ret)
+            ffi.write_ptr(ub, UB_CMD, cb)
+            ffi.write_ptr(ub, UB_NEXT, ffi.read_ptr(d, GD_INFLIGHT_UBUFS))
+            ffi.write_ptr(d, GD_INFLIGHT_UBUFS, ub)
+            ub = unxt
+        }
+        old_last := ffi.read_ptr(d, GD_LAST_SUBMIT_CMD)
+        if !ffi.is_null(old_last) { c_msg_void_0(ms, old_last, sel_rel) }
+        _ := c_msg_ptr_0(ms, cb, sel_ret)
+        ffi.write_ptr(d, GD_LAST_SUBMIT_CMD, cb)
+
+        c_msg_void_0(ms, cb, ffi.read_ptr(b, MB_SEL_COMMIT))
+
+        $frec := ffi.read_ptr(d, GD_FREE_FENCES)
+        if !ffi.is_null(frec) {
+            ffi.write_ptr(d, GD_FREE_FENCES, ffi.read_ptr(frec, GF_NEXT))
+            ffi.memset(frec, 0, GF_SIZE)
+        } else {
+            frec = ffi.calloc(GF_SIZE)
+        }
+        fid := mtl_next_id()
+        ffi.write_i64(frec, GF_ID, fid)
+        ffi.write_ptr(frec, GF_CMDBUF, cb)
+        ffi.write_ptr(frec, GF_NEXT, ffi.read_ptr(d, GD_FENCES))
+        ffi.write_ptr(d, GD_FENCES, frec)
+        ffi.write_i64(d, GD_CNT_SUB, ffi.read_i64(d, GD_CNT_SUB) + 1)
+        recycle_cmd_rec(d, cmd)
+        pool_pop(pool)
+        << fid
+    }
+}
+
+// ----- Copy Pass -----
+
+pub fn be_gpu_copy_begin(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command encoder") }
+        pool := pool_push()
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        cb := ffi.read_ptr(cmd, GC_CMDBUF)
+        enc := c_msg_ptr_0(ms, cb, ffi.read_ptr(b, MB_SEL_BLIT_ENC))
+        if ffi.is_null(enc) {
+            pool_pop(pool)
+            << core.set_error("blitCommandEncoder failed")
+        }
+        _ := c_msg_ptr_0(ms, enc, ffi.read_ptr(b, MB_SEL_RETAIN))
+        ffi.write_ptr(cmd, GC_COPY_ENC, enc)
+        pool_pop(pool)
+        << 0
+    }
+}
+
+pub fn be_gpu_copy_end(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if !ffi.is_null(cmd) {
+            ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+            if !ffi.is_null(ce) {
+                b := mtl_blob()
+                ms := ffi.read_ptr(b, MB_MSG_SEND)
+                c_msg_void_0(ms, ce, ffi.read_ptr(b, MB_SEL_END_ENCODING))
+                c_msg_void_0(ms, ce, ffi.read_ptr(b, MB_SEL_RELEASE))
+                ffi.write_ptr(cmd, GC_COPY_ENC, ffi.null())
+            }
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_copy_buf_to_buf(dev_id int, cmd_id int, src_id int, src_off int, dst_id int, dst_off int, sz int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        sb := mtl_find_buf(d, src_id)
+        db := mtl_find_buf(d, dst_id)
+        if ffi.is_null(cmd) || ffi.is_null(sb) || ffi.is_null(db) {
+            << core.set_error("invalid command or buffer handle")
+        }
+        ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+        if ffi.is_null(ce) { << core.set_error("no active copy pass") }
+        b := mtl_blob()
+        c_msg_void_blit_buf(ffi.read_ptr(b, MB_MSG_SEND), ce, ffi.read_ptr(b, MB_SEL_COPY_BUF),
+            ffi.read_ptr(sb, GB_PTR), u64(src_off), ffi.read_ptr(db, GB_PTR), u64(dst_off), u64(sz))
+    }
+    << 0
+}
+
+pub fn be_gpu_upload_texture(dev_id int, cmd_id int, xfer_id int, xfer_off int, bpr int, bpi int, tex_id int, slice int, level int, w int, h int, depth int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        xb := mtl_find_buf(d, xfer_id)
+        tx := mtl_find_tex(d, tex_id)
+        if ffi.is_null(cmd) || ffi.is_null(xb) || ffi.is_null(tx) {
+            << core.set_error("invalid texture upload handle")
+        }
+        ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+        if ffi.is_null(ce) { << core.set_error("no active copy pass") }
+        b := mtl_blob()
+        c_msg_void_tex_upload(ffi.read_ptr(b, MB_MSG_SEND), ce,
+            ffi.read_ptr(b, MB_SEL_UPLOAD_TEX),
+            ffi.read_ptr(xb, GB_PTR), u64(xfer_off), u64(bpr), u64(bpi),
+            MTLSize{width: u64(w), height: u64(h), depth: u64(depth)},
+            ffi.read_ptr(tx, GT_PTR), u64(slice), u64(level),
+            MTLOrigin{x: u64(0), y: u64(0), z: u64(0)})
+    }
+    << 0
+}
+
+pub fn be_gpu_download_texture(dev_id int, cmd_id int, tex_id int, slice int, level int, w int, h int, depth int, xfer_id int, xfer_off int, bpr int, bpi int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        xb := mtl_find_buf(d, xfer_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) || ffi.is_null(xb) {
+            << core.set_error("invalid texture download handle")
+        }
+        ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+        if ffi.is_null(ce) { << core.set_error("no active copy pass") }
+        b := mtl_blob()
+        c_msg_void_tex_download(ffi.read_ptr(b, MB_MSG_SEND), ce,
+            ffi.read_ptr(b, MB_SEL_DOWNLOAD_TEX),
+            ffi.read_ptr(tx, GT_PTR), u64(slice), u64(level),
+            MTLOrigin{x: u64(0), y: u64(0), z: u64(0)},
+            MTLSize{width: u64(w), height: u64(h), depth: u64(depth)},
+            ffi.read_ptr(xb, GB_PTR), u64(xfer_off), u64(bpr), u64(bpi))
+    }
+    << 0
+}
+
+pub fn be_gpu_generate_mips(dev_id int, cmd_id int, tex_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) { << core.set_error("invalid mipmap handle") }
+        ce := ffi.read_ptr(cmd, GC_COPY_ENC)
+        if ffi.is_null(ce) { << core.set_error("no active copy pass") }
+        b := mtl_blob()
+        c_msg_void_1p(ffi.read_ptr(b, MB_MSG_SEND), ce, ffi.read_ptr(b, MB_SEL_GEN_MIPS), ffi.read_ptr(tx, GT_PTR))
+    }
+    << 0
+}
+
+// ----- Render Pass -----
+
+pub fn be_gpu_render_begin(dev_id int, cmd_id int, colors &[]GpuColorAttachment, has_depth bool, depth &GpuDepthAttachment) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    if colors.len < 1 || colors.len > 4 { << core.set_error("render pass requires 1..4 color attachments") }
+    pool := pool_push()
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) {
+            pool_pop(pool)
+            << core.set_error("invalid command encoder")
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        $rpd := ffi.read_ptr(d, GD_CACHED_RPD)
+        if ffi.is_null(rpd) {
+            rpd = c_msg_ptr_0(ms, ffi.read_ptr(b, MB_CLS_RPD), ffi.read_ptr(b, MB_SEL_RPD_NEW))
+            _ := c_msg_ptr_0(ms, rpd, ffi.read_ptr(b, MB_SEL_RETAIN))
+            ffi.write_ptr(d, GD_CACHED_RPD, rpd)
+        }
+        cas := c_msg_ptr_0(ms, rpd, ffi.read_ptr(b, MB_SEL_COLOR_ATTS))
+        sel_obj_idx := ffi.read_ptr(b, MB_SEL_OBJ_AT_IDX)
+        sel_set_tex := ffi.read_ptr(b, MB_SEL_SET_TEX_ATT)
+        sel_set_lvl := ffi.read_ptr(b, MB_SEL_SET_LEVEL)
+        sel_set_dp := ffi.read_ptr(b, MB_SEL_SET_DEPTH_PLANE)
+        sel_set_slc := ffi.read_ptr(b, MB_SEL_SET_SLICE)
+        sel_set_load := ffi.read_ptr(b, MB_SEL_SET_LOAD_ACT)
+        sel_set_store := ffi.read_ptr(b, MB_SEL_SET_STORE_ACT)
+        sel_set_cc := ffi.read_ptr(b, MB_SEL_SET_CLEAR_COLOR)
+        last_colors := ffi.read_i64(d, GD_RPD_LAST_COLORS)
+        for ci in colors.len:last_colors {
+            oca := c_msg_ptr_1u(ms, cas, sel_obj_idx, u64(ci))
+            c_msg_void_1p(ms, oca, sel_set_tex, ffi.null())
+        }
+        for i in 0:colors.len {
+            c := &colors[i]
+            tx := mtl_find_tex(d, c.texture)
+            if ffi.is_null(tx) {
+                pool_pop(pool)
+                << core.set_error("invalid color target texture")
+            }
+            ca := c_msg_ptr_1u(ms, cas, sel_obj_idx, u64(i))
+            c_msg_void_1p(ms, ca, sel_set_tex, ffi.read_ptr(tx, GT_PTR))
+            c_msg_void_1u(ms, ca, sel_set_lvl, u64(c.mip))
+            ttype := ffi.read_i64(tx, GT_TYPE)
+            if ttype == TEX_TYPE_3D {
+                c_msg_void_1u(ms, ca, sel_set_dp, u64(c.layer_or_depth))
+            } else if ttype == TEX_TYPE_2D_ARRAY || ttype == TEX_TYPE_CUBE {
+                c_msg_void_1u(ms, ca, sel_set_slc, u64(c.layer_or_depth))
+            }
+            c_msg_void_1u(ms, ca, sel_set_load, mtl_load_action(c.load_op))
+            c_msg_void_1u(ms, ca, sel_set_store, mtl_store_action(c.store_op))
+            c_msg_void_clear_color(ms, ca, sel_set_cc,
+                MTLClearColor{red: c.clear_r, green: c.clear_g, blue: c.clear_b, alpha: c.clear_a})
+        }
+        ffi.write_i64(d, GD_RPD_LAST_COLORS, colors.len)
+        if has_depth {
+            dtx := mtl_find_tex(d, depth.texture)
+            if ffi.is_null(dtx) {
+                pool_pop(pool)
+                << core.set_error("invalid depth target texture")
+            }
+            da := c_msg_ptr_0(ms, rpd, ffi.read_ptr(b, MB_SEL_DEPTH_ATT))
+            c_msg_void_1p(ms, da, sel_set_tex, ffi.read_ptr(dtx, GT_PTR))
+            c_msg_void_1u(ms, da, sel_set_load, mtl_load_action(depth.load_op))
+            c_msg_void_1u(ms, da, sel_set_store, mtl_store_action(depth.store_op))
+            c_msg_void_1f64(ms, da, ffi.read_ptr(b, MB_SEL_SET_CLEAR_DEPTH), depth.clear_depth)
+            ffi.write_i64(d, GD_RPD_HAD_DEPTH, 1)
+        } else if ffi.read_i64(d, GD_RPD_HAD_DEPTH) != 0 {
+            da := c_msg_ptr_0(ms, rpd, ffi.read_ptr(b, MB_SEL_DEPTH_ATT))
+            c_msg_void_1p(ms, da, sel_set_tex, ffi.null())
+            ffi.write_i64(d, GD_RPD_HAD_DEPTH, 0)
+        }
+        cb := ffi.read_ptr(cmd, GC_CMDBUF)
+        enc := c_msg_ptr_1p(ms, cb, ffi.read_ptr(b, MB_SEL_RENDER_ENC), rpd)
+        for ci in 0:colors.len {
+            oca := c_msg_ptr_1u(ms, cas, sel_obj_idx, u64(ci))
+            c_msg_void_1p(ms, oca, sel_set_tex, ffi.null())
+        }
+        ffi.write_i64(d, GD_RPD_LAST_COLORS, 0)
+        if has_depth {
+            da := c_msg_ptr_0(ms, rpd, ffi.read_ptr(b, MB_SEL_DEPTH_ATT))
+            c_msg_void_1p(ms, da, sel_set_tex, ffi.null())
+            ffi.write_i64(d, GD_RPD_HAD_DEPTH, 0)
+        }
+        if ffi.is_null(enc) {
+            pool_pop(pool)
+            << core.set_error("renderCommandEncoderWithDescriptor failed")
+        }
+        _ := c_msg_ptr_0(ms, enc, ffi.read_ptr(b, MB_SEL_RETAIN))
+        ffi.write_ptr(cmd, GC_REN_ENC, enc)
+        ffi.write_ptr(cmd, GC_BOUND_PIPE, ffi.null())
+        shadow_reset(ffi.read_ptr(cmd, GC_SHADOW))
+        pool_pop(pool)
+        << 0
+    }
+}
+
+pub fn be_gpu_render_end(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if !ffi.is_null(cmd) {
+            re := ffi.read_ptr(cmd, GC_REN_ENC)
+            if !ffi.is_null(re) {
+                b := mtl_blob()
+                ms := ffi.read_ptr(b, MB_MSG_SEND)
+                c_msg_void_0(ms, re, ffi.read_ptr(b, MB_SEL_END_ENCODING))
+                c_msg_void_0(ms, re, ffi.read_ptr(b, MB_SEL_RELEASE))
+                ffi.write_ptr(cmd, GC_REN_ENC, ffi.null())
+                ffi.write_ptr(cmd, GC_BOUND_PIPE, ffi.null())
+            }
+            ibuf := ffi.read_ptr(cmd, GC_IDX_BUF)
+            if !ffi.is_null(ibuf) {
+                defer_release_obj(d, ibuf, ffi.read_ptr(cmd, GC_CMDBUF))
+                ffi.write_ptr(cmd, GC_IDX_BUF, ffi.null())
+            }
+        }
+    }
+    << 0
+}
+
+fn flush_buf_mask(ms c_ptr, enc c_ptr, sel_single c_ptr, sel_off c_ptr, sel_rng c_ptr, mask int, ptrs c_ptr, offs c_ptr, bound c_ptr, max_slots int) {
+    unsafe {
+        $m := mask
+        while m != 0 {
+            $start := 0
+            while (m & (1 << start)) == 0 { start += 1 }
+            $len := 1
+            while (start + len) < max_slots && (m & (1 << (start + len))) != 0 { len += 1 }
+            if len == 1 {
+                bp := ffi.read_ptr(ptrs, start * 8)
+                off := u64(ffi.read_i64(offs, start * 8))
+                if !ffi.is_null(bp) && ffi.read_ptr(bound, start * 8) == bp {
+                    c_msg_void_u64_u64(ms, enc, sel_off, off, u64(start))
+                } else {
+                    c_msg_void_p_u64_u64(ms, enc, sel_single, bp, off, u64(start))
+                    ffi.write_ptr(bound, start * 8, bp)
+                }
+                m = m & (-1 - (1 << start))
+            } else {
+                c_msg_void_pp_range(ms, enc, sel_rng, ffi.offset(ptrs, start * 8), ffi.offset(offs, start * 8), u64(start), u64(len))
+                for k in 0:len {
+                    slot := start + k
+                    ffi.write_ptr(bound, slot * 8, ffi.read_ptr(ptrs, slot * 8))
+                    m = m & (-1 - (1 << slot))
+                }
+            }
+        }
+    }
+}
+
+fn flush_ptr_mask(ms c_ptr, enc c_ptr, sel_single c_ptr, sel_rng c_ptr, mask int, ptrs c_ptr, max_slots int) {
+    unsafe {
+        $m := mask
+        while m != 0 {
+            $start := 0
+            while (m & (1 << start)) == 0 { start += 1 }
+            $len := 1
+            while (start + len) < max_slots && (m & (1 << (start + len))) != 0 { len += 1 }
+            if len == 1 {
+                c_msg_void_p_u64(ms, enc, sel_single, ffi.read_ptr(ptrs, start * 8), u64(start))
+                m = m & (-1 - (1 << start))
+            } else {
+                c_msg_void_p_range(ms, enc, sel_rng, ffi.offset(ptrs, start * 8), u64(start), u64(len))
+                for k in 0:len {
+                    m = m & (-1 - (1 << (start + k)))
+                }
+            }
+        }
+    }
+}
+
+fn flush_render_bindings(cmd c_ptr) {
+    unsafe {
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        if ffi.read_i64(sh, SH_ANY_DIRTY) == 0 { << }
+        enc := ffi.read_ptr(cmd, GC_REN_ENC)
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        vb_m := ffi.read_i64(sh, SH_VBUF_DIRTY)
+        if vb_m != 0 {
+            flush_buf_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_VBUF), ffi.read_ptr(b, MB_SEL_SET_VBUF_OFF),
+                ffi.read_ptr(b, MB_SEL_SET_VBUFS_RNG), vb_m,
+                ffi.offset(sh, SH_VBUF_PTR), ffi.offset(sh, SH_VBUF_OFF), ffi.offset(sh, SH_VBUF_BOUND), 31)
+            ffi.write_i64(sh, SH_VBUF_DIRTY, 0)
+        }
+        fb_m := ffi.read_i64(sh, SH_FBUF_DIRTY)
+        if fb_m != 0 {
+            flush_buf_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_FBUF), ffi.read_ptr(b, MB_SEL_SET_FBUF_OFF),
+                ffi.read_ptr(b, MB_SEL_SET_FBUFS_RNG), fb_m,
+                ffi.offset(sh, SH_FBUF_PTR), ffi.offset(sh, SH_FBUF_OFF), ffi.offset(sh, SH_FBUF_BOUND), 31)
+            ffi.write_i64(sh, SH_FBUF_DIRTY, 0)
+        }
+        vt_m := ffi.read_i64(sh, SH_VTEX_DIRTY)
+        if vt_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_VTEX), ffi.read_ptr(b, MB_SEL_SET_VTEXS_RNG),
+                vt_m, ffi.offset(sh, SH_VTEX), 16)
+            ffi.write_i64(sh, SH_VTEX_DIRTY, 0)
+        }
+        vs_m := ffi.read_i64(sh, SH_VSAMP_DIRTY)
+        if vs_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_VSAMP), ffi.read_ptr(b, MB_SEL_SET_VSAMPS_RNG),
+                vs_m, ffi.offset(sh, SH_VSAMP), 16)
+            ffi.write_i64(sh, SH_VSAMP_DIRTY, 0)
+        }
+        ft_m := ffi.read_i64(sh, SH_FTEX_DIRTY)
+        if ft_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_FTEX), ffi.read_ptr(b, MB_SEL_SET_FTEXS_RNG),
+                ft_m, ffi.offset(sh, SH_FTEX), 16)
+            ffi.write_i64(sh, SH_FTEX_DIRTY, 0)
+        }
+        fs_m := ffi.read_i64(sh, SH_FSAMP_DIRTY)
+        if fs_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_FSAMP), ffi.read_ptr(b, MB_SEL_SET_FSAMPS_RNG),
+                fs_m, ffi.offset(sh, SH_FSAMP), 16)
+            ffi.write_i64(sh, SH_FSAMP_DIRTY, 0)
+        }
+        ffi.write_i64(sh, SH_ANY_DIRTY, 0)
+    }
+}
+
+fn flush_compute_bindings(cmd c_ptr) {
+    unsafe {
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        if ffi.read_i64(sh, SH_ANY_DIRTY) == 0 { << }
+        enc := ffi.read_ptr(cmd, GC_CMP_ENC)
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        cb_m := ffi.read_i64(sh, SH_VBUF_DIRTY)
+        if cb_m != 0 {
+            flush_buf_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_BUF), ffi.read_ptr(b, MB_SEL_SET_BUF_OFF),
+                ffi.read_ptr(b, MB_SEL_SET_BUFS_RNG), cb_m,
+                ffi.offset(sh, SH_VBUF_PTR), ffi.offset(sh, SH_VBUF_OFF), ffi.offset(sh, SH_VBUF_BOUND), 31)
+            ffi.write_i64(sh, SH_VBUF_DIRTY, 0)
+        }
+        ct_m := ffi.read_i64(sh, SH_VTEX_DIRTY)
+        if ct_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_TEX), ffi.read_ptr(b, MB_SEL_SET_TEXS_RNG),
+                ct_m, ffi.offset(sh, SH_VTEX), 31)
+            ffi.write_i64(sh, SH_VTEX_DIRTY, 0)
+        }
+        cs_m := ffi.read_i64(sh, SH_VSAMP_DIRTY)
+        if cs_m != 0 {
+            flush_ptr_mask(ms, enc, ffi.read_ptr(b, MB_SEL_SET_SAMP), ffi.read_ptr(b, MB_SEL_SET_SAMPS_RNG),
+                cs_m, ffi.offset(sh, SH_VSAMP), 16)
+            ffi.write_i64(sh, SH_VSAMP_DIRTY, 0)
+        }
+        ffi.write_i64(sh, SH_ANY_DIRTY, 0)
+    }
+}
+
+pub fn be_gpu_render_bind_pipeline(dev_id int, cmd_id int, pipe_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        pp := mtl_find_pipe(d, pipe_id)
+        if ffi.is_null(cmd) || ffi.is_null(pp) || ffi.read_i64(pp, GP_IS_COMPUTE) != 0 {
+            << core.set_error("invalid graphics pipeline")
+        }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        if ffi.read_ptr(cmd, GC_BOUND_PIPE) == pp { << 0 }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        pso := ffi.read_ptr(pp, GP_PTR)
+        if ffi.read_ptr(sh, SH_PSO) != pso {
+            c_msg_void_1p(ms, re, ffi.read_ptr(b, MB_SEL_SET_RENDER_PSO), pso)
+            ffi.write_ptr(sh, SH_PSO, pso)
+        }
+        dss := ffi.read_ptr(pp, GP_DSS)
+        if !ffi.is_null(dss) && ffi.read_ptr(sh, SH_DSS) != dss {
+            c_msg_void_1p(ms, re, ffi.read_ptr(b, MB_SEL_SET_DSS), dss)
+            ffi.write_ptr(sh, SH_DSS, dss)
+        }
+        cull := ffi.read_i64(pp, GP_CULL)
+        if ffi.read_i64(sh, SH_CULL) != cull {
+            c_msg_void_1u(ms, re, ffi.read_ptr(b, MB_SEL_SET_CULL), u64(cull))
+            ffi.write_i64(sh, SH_CULL, cull)
+        }
+        // FRONT_CCW(0)->1 (CounterClockwise), FRONT_CW(1)->0 (Clockwise)
+        $winding := 1
+        if ffi.read_i64(pp, GP_FRONT) == FRONT_CW { winding = 0 }
+        if ffi.read_i64(sh, SH_WIND) != winding {
+            c_msg_void_1u(ms, re, ffi.read_ptr(b, MB_SEL_SET_WINDING), u64(winding))
+            ffi.write_i64(sh, SH_WIND, winding)
+        }
+        ffi.write_ptr(cmd, GC_BOUND_PIPE, pp)
+    }
+    << 0
+}
+
+pub fn be_gpu_render_set_viewport(dev_id int, cmd_id int, x f64, y f64, w f64, h f64, zmin f64, zmax f64) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        if ffi.read_i64(sh, SH_VP_SET) != 0 &&
+            ffi.read_f64(sh, SH_VP_X) == x && ffi.read_f64(sh, SH_VP_Y) == y &&
+            ffi.read_f64(sh, SH_VP_W) == w && ffi.read_f64(sh, SH_VP_H) == h &&
+            ffi.read_f64(sh, SH_VP_ZN) == zmin && ffi.read_f64(sh, SH_VP_ZF) == zmax {
+            << 0
+        }
+        ffi.write_i64(sh, SH_VP_SET, 1)
+        ffi.write_f64(sh, SH_VP_X, x)
+        ffi.write_f64(sh, SH_VP_Y, y)
+        ffi.write_f64(sh, SH_VP_W, w)
+        ffi.write_f64(sh, SH_VP_H, h)
+        ffi.write_f64(sh, SH_VP_ZN, zmin)
+        ffi.write_f64(sh, SH_VP_ZF, zmax)
+        b := mtl_blob()
+        c_msg_void_viewport(ffi.read_ptr(b, MB_MSG_SEND), re, ffi.read_ptr(b, MB_SEL_SET_VIEWPORT),
+            MTLViewport{origin_x: x, origin_y: y, width: w, height: h, znear: zmin, zfar: zmax})
+    }
+    << 0
+}
+
+pub fn be_gpu_render_set_scissor(dev_id int, cmd_id int, x int, y int, w int, h int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        if ffi.read_i64(sh, SH_SC_SET) != 0 &&
+            ffi.read_i64(sh, SH_SC_X) == x && ffi.read_i64(sh, SH_SC_Y) == y &&
+            ffi.read_i64(sh, SH_SC_W) == w && ffi.read_i64(sh, SH_SC_H) == h {
+            << 0
+        }
+        ffi.write_i64(sh, SH_SC_SET, 1)
+        ffi.write_i64(sh, SH_SC_X, x)
+        ffi.write_i64(sh, SH_SC_Y, y)
+        ffi.write_i64(sh, SH_SC_W, w)
+        ffi.write_i64(sh, SH_SC_H, h)
+        b := mtl_blob()
+        c_msg_void_scissor(ffi.read_ptr(b, MB_MSG_SEND), re, ffi.read_ptr(b, MB_SEL_SET_SCISSOR),
+            MTLScissorRect{x: u64(x), y: u64(y), width: u64(w), height: u64(h)})
+    }
+    << 0
+}
+
+pub fn be_gpu_render_bind_vertex_buffer(dev_id int, cmd_id int, slot int, buf_id int, offset int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid vertex buffer") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        mtl_slot := 30 - slot
+        mtl_ptr := ffi.read_ptr(bf, GB_PTR)
+        if mtl_slot >= 0 && mtl_slot < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := mtl_slot * 8
+            if ffi.read_ptr(sh, SH_VBUF_PTR + off_b) == mtl_ptr && ffi.read_i64(sh, SH_VBUF_OFF + off_b) == offset { << 0 }
+            ffi.write_ptr(sh, SH_VBUF_PTR + off_b, mtl_ptr)
+            ffi.write_i64(sh, SH_VBUF_OFF + off_b, offset)
+            ffi.write_i64(sh, SH_VBUF_DIRTY, ffi.read_i64(sh, SH_VBUF_DIRTY) | (1 << mtl_slot))
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        c_msg_void_p_u64_u64(ffi.read_ptr(b, MB_MSG_SEND), re, ffi.read_ptr(b, MB_SEL_SET_VBUF), mtl_ptr, u64(offset), u64(mtl_slot))
+    }
+    << 0
+}
+
+pub fn be_gpu_render_bind_index_buffer(dev_id int, cmd_id int, buf_id int, offset int, index_32 bool) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid index buffer") }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        old_ib := ffi.read_ptr(cmd, GC_IDX_BUF)
+        mtl_ib := ffi.read_ptr(bf, GB_PTR)
+        if old_ib != mtl_ib {
+            if !ffi.is_null(old_ib) { defer_release_obj(d, old_ib, ffi.null()) }
+            _ := c_msg_ptr_0(ms, mtl_ib, ffi.read_ptr(b, MB_SEL_RETAIN))
+            ffi.write_ptr(cmd, GC_IDX_BUF, mtl_ib)
+        }
+        ffi.write_i64(cmd, GC_IDX_OFF, offset)
+        $it := 0
+        if index_32 { it = 1 }
+        ffi.write_i64(cmd, GC_IDX_TYPE, it)
+    }
+    << 0
+}
+
+pub fn be_gpu_render_bind_sampler(dev_id int, cmd_id int, stage int, slot int, tex_id int, samp_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        sp := mtl_find_samp(d, samp_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) || ffi.is_null(sp) { << core.set_error("invalid texture or sampler") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        mtl_tx := ffi.read_ptr(tx, GT_PTR)
+        mtl_sp := ffi.read_ptr(sp, GS_PTR)
+        if slot >= 0 && slot < 16 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := slot * 8
+            if stage == SHADER_STAGE_VERTEX {
+                if ffi.read_ptr(sh, SH_VTEX + off_b) != mtl_tx {
+                    ffi.write_ptr(sh, SH_VTEX + off_b, mtl_tx)
+                    ffi.write_i64(sh, SH_VTEX_DIRTY, ffi.read_i64(sh, SH_VTEX_DIRTY) | (1 << slot))
+                    ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+                }
+                if ffi.read_ptr(sh, SH_VSAMP + off_b) != mtl_sp {
+                    ffi.write_ptr(sh, SH_VSAMP + off_b, mtl_sp)
+                    ffi.write_i64(sh, SH_VSAMP_DIRTY, ffi.read_i64(sh, SH_VSAMP_DIRTY) | (1 << slot))
+                    ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+                }
+            } else {
+                if ffi.read_ptr(sh, SH_FTEX + off_b) != mtl_tx {
+                    ffi.write_ptr(sh, SH_FTEX + off_b, mtl_tx)
+                    ffi.write_i64(sh, SH_FTEX_DIRTY, ffi.read_i64(sh, SH_FTEX_DIRTY) | (1 << slot))
+                    ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+                }
+                if ffi.read_ptr(sh, SH_FSAMP + off_b) != mtl_sp {
+                    ffi.write_ptr(sh, SH_FSAMP + off_b, mtl_sp)
+                    ffi.write_i64(sh, SH_FSAMP_DIRTY, ffi.read_i64(sh, SH_FSAMP_DIRTY) | (1 << slot))
+                    ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+                }
+            }
+            << 0
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        if stage == SHADER_STAGE_VERTEX {
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_VTEX), mtl_tx, u64(slot))
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_VSAMP), mtl_sp, u64(slot))
+        } else {
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_FTEX), mtl_tx, u64(slot))
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_FSAMP), mtl_sp, u64(slot))
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_render_bind_storage_buffer(dev_id int, cmd_id int, stage int, slot int, buf_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid storage buffer") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+        $nunif := 0
+        if !ffi.is_null(pp) {
+            if stage == SHADER_STAGE_VERTEX {
+                nunif = ffi.read_i64(pp, GP_VS_UNIF)
+            } else {
+                nunif = ffi.read_i64(pp, GP_FS_UNIF)
+            }
+        }
+        idx := nunif + slot
+        mtl_ptr := ffi.read_ptr(bf, GB_PTR)
+        if idx >= 0 && idx < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := idx * 8
+            if stage == SHADER_STAGE_VERTEX {
+                if ffi.read_ptr(sh, SH_VBUF_PTR + off_b) == mtl_ptr && ffi.read_i64(sh, SH_VBUF_OFF + off_b) == 0 { << 0 }
+                ffi.write_ptr(sh, SH_VBUF_PTR + off_b, mtl_ptr)
+                ffi.write_i64(sh, SH_VBUF_OFF + off_b, 0)
+                ffi.write_i64(sh, SH_VBUF_DIRTY, ffi.read_i64(sh, SH_VBUF_DIRTY) | (1 << idx))
+            } else {
+                if ffi.read_ptr(sh, SH_FBUF_PTR + off_b) == mtl_ptr && ffi.read_i64(sh, SH_FBUF_OFF + off_b) == 0 { << 0 }
+                ffi.write_ptr(sh, SH_FBUF_PTR + off_b, mtl_ptr)
+                ffi.write_i64(sh, SH_FBUF_OFF + off_b, 0)
+                ffi.write_i64(sh, SH_FBUF_DIRTY, ffi.read_i64(sh, SH_FBUF_DIRTY) | (1 << idx))
+            }
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        if stage == SHADER_STAGE_VERTEX {
+            c_msg_void_p_u64_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_VBUF), mtl_ptr, u64(0), u64(idx))
+        } else {
+            c_msg_void_p_u64_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_FBUF), mtl_ptr, u64(0), u64(idx))
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_render_bind_storage_texture(dev_id int, cmd_id int, stage int, slot int, tex_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) { << core.set_error("invalid storage texture") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+        $nsamp := 0
+        if !ffi.is_null(pp) {
+            if stage == SHADER_STAGE_VERTEX {
+                nsamp = ffi.read_i64(pp, GP_VS_SAMP)
+            } else {
+                nsamp = ffi.read_i64(pp, GP_FS_SAMP)
+            }
+        }
+        idx := nsamp + slot
+        mtl_tx := ffi.read_ptr(tx, GT_PTR)
+        if idx >= 0 && idx < 16 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := idx * 8
+            if stage == SHADER_STAGE_VERTEX {
+                if ffi.read_ptr(sh, SH_VTEX + off_b) == mtl_tx { << 0 }
+                ffi.write_ptr(sh, SH_VTEX + off_b, mtl_tx)
+                ffi.write_i64(sh, SH_VTEX_DIRTY, ffi.read_i64(sh, SH_VTEX_DIRTY) | (1 << idx))
+            } else {
+                if ffi.read_ptr(sh, SH_FTEX + off_b) == mtl_tx { << 0 }
+                ffi.write_ptr(sh, SH_FTEX + off_b, mtl_tx)
+                ffi.write_i64(sh, SH_FTEX_DIRTY, ffi.read_i64(sh, SH_FTEX_DIRTY) | (1 << idx))
+            }
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        if stage == SHADER_STAGE_VERTEX {
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_VTEX), mtl_tx, u64(idx))
+        } else {
+            c_msg_void_p_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_FTEX), mtl_tx, u64(idx))
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_render_push_uniform(dev_id int, cmd_id int, stage int, slot int, data &[]u8) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        if ffi.is_null(re) { << core.set_error("no active render pass") }
+        if data.len == 0 { << 0 }
+        if !ubuf_alloc(d, cmd, ffi.bytes_ptr(data), data.len) {
+            << core.set_error("uniform buffer allocation failed")
+        }
+        mtl_buf := ffi.read_ptr(cmd, GC_UOUT_PTR)
+        uoff := ffi.read_i64(cmd, GC_UOUT_OFF)
+        if slot >= 0 && slot < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := slot * 8
+            if stage == SHADER_STAGE_VERTEX {
+                ffi.write_ptr(sh, SH_VBUF_PTR + off_b, mtl_buf)
+                ffi.write_i64(sh, SH_VBUF_OFF + off_b, uoff)
+                ffi.write_i64(sh, SH_VBUF_DIRTY, ffi.read_i64(sh, SH_VBUF_DIRTY) | (1 << slot))
+            } else {
+                ffi.write_ptr(sh, SH_FBUF_PTR + off_b, mtl_buf)
+                ffi.write_i64(sh, SH_FBUF_OFF + off_b, uoff)
+                ffi.write_i64(sh, SH_FBUF_DIRTY, ffi.read_i64(sh, SH_FBUF_DIRTY) | (1 << slot))
+            }
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        if stage == SHADER_STAGE_VERTEX {
+            c_msg_void_p_u64_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_VBUF), mtl_buf, u64(uoff), u64(slot))
+        } else {
+            c_msg_void_p_u64_u64(ms, re, ffi.read_ptr(b, MB_SEL_SET_FBUF), mtl_buf, u64(uoff), u64(slot))
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_render_draw(dev_id int, cmd_id int, vertex_count int, first_vertex int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+        if ffi.is_null(re) || ffi.is_null(pp) { << core.set_error("no active render pass or bound pipeline") }
+        flush_render_bindings(cmd)
+        pt := mtl_prim_type(ffi.read_i64(pp, GP_TOPO))
+        b := mtl_blob()
+        c_msg_void_draw_prim(ffi.read_ptr(b, MB_MSG_SEND), re, ffi.read_ptr(b, MB_SEL_DRAW_PRIM), pt, u64(first_vertex), u64(vertex_count))
+    }
+    << 0
+}
+
+pub fn be_gpu_render_draw_indexed(dev_id int, cmd_id int, index_count int, first_index int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+        ib := ffi.read_ptr(cmd, GC_IDX_BUF)
+        if ffi.is_null(re) || ffi.is_null(pp) || ffi.is_null(ib) { << core.set_error("missing pass, pipeline, or index buffer") }
+        flush_render_bindings(cmd)
+        pt := mtl_prim_type(ffi.read_i64(pp, GP_TOPO))
+        it := ffi.read_i64(cmd, GC_IDX_TYPE)
+        $isz := 2
+        if it != 0 { isz = 4 }
+        ioff := ffi.read_i64(cmd, GC_IDX_OFF) + first_index * isz
+        b := mtl_blob()
+        c_msg_void_draw_idx(ffi.read_ptr(b, MB_MSG_SEND), re, ffi.read_ptr(b, MB_SEL_DRAW_IDX),
+            pt, u64(index_count), u64(it), ib, u64(ioff))
+    }
+    << 0
+}
+
+pub fn be_gpu_render_draw_indirect(dev_id int, cmd_id int, buf_id int, offset int, draw_count int, indexed bool) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid indirect draw buffer") }
+        re := ffi.read_ptr(cmd, GC_REN_ENC)
+        pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+        if ffi.is_null(re) || ffi.is_null(pp) { << core.set_error("missing pass or pipeline") }
+        flush_render_bindings(cmd)
+        pt := mtl_prim_type(ffi.read_i64(pp, GP_TOPO))
+        ind_ptr := ffi.read_ptr(bf, GB_PTR)
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        if indexed {
+            ib := ffi.read_ptr(cmd, GC_IDX_BUF)
+            if ffi.is_null(ib) { << core.set_error("missing index buffer for indexed indirect draw") }
+            it := ffi.read_i64(cmd, GC_IDX_TYPE)
+            ioff := ffi.read_i64(cmd, GC_IDX_OFF)
+            sel_dii := ffi.read_ptr(b, MB_SEL_DRAW_IDX_IND)
+            for i in 0:draw_count {
+                c_msg_void_draw_idx_ind(ms, re, sel_dii, pt, u64(it), ib, u64(ioff), ind_ptr, u64(offset + i * 20))
+            }
+        } else {
+            sel_di := ffi.read_ptr(b, MB_SEL_DRAW_IND)
+            for i in 0:draw_count {
+                c_msg_void_draw_ind(ms, re, sel_di, pt, ind_ptr, u64(offset + i * 16))
+            }
+        }
+    }
+    << 0
+}
+
+// ----- Compute Pass -----
+
+pub fn be_gpu_compute_begin(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    pool := pool_push()
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) {
+            pool_pop(pool)
+            << core.set_error("invalid command encoder")
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        cb := ffi.read_ptr(cmd, GC_CMDBUF)
+        enc := c_msg_ptr_0(ms, cb, ffi.read_ptr(b, MB_SEL_COMPUTE_ENC))
+        if ffi.is_null(enc) {
+            pool_pop(pool)
+            << core.set_error("computeCommandEncoder failed")
+        }
+        _ := c_msg_ptr_0(ms, enc, ffi.read_ptr(b, MB_SEL_RETAIN))
+        ffi.write_ptr(cmd, GC_CMP_ENC, enc)
+        ffi.write_ptr(cmd, GC_BOUND_PIPE, ffi.null())
+        shadow_reset(ffi.read_ptr(cmd, GC_SHADOW))
+        pool_pop(pool)
+        << 0
+    }
+}
+
+pub fn be_gpu_compute_end(dev_id int, cmd_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if !ffi.is_null(cmd) {
+            ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+            if !ffi.is_null(ke) {
+                b := mtl_blob()
+                ms := ffi.read_ptr(b, MB_MSG_SEND)
+                c_msg_void_0(ms, ke, ffi.read_ptr(b, MB_SEL_END_ENCODING))
+                c_msg_void_0(ms, ke, ffi.read_ptr(b, MB_SEL_RELEASE))
+                ffi.write_ptr(cmd, GC_CMP_ENC, ffi.null())
+                ffi.write_ptr(cmd, GC_BOUND_PIPE, ffi.null())
+            }
+        }
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_bind_pipeline(dev_id int, cmd_id int, pipe_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        pp := mtl_find_pipe(d, pipe_id)
+        if ffi.is_null(cmd) || ffi.is_null(pp) || ffi.read_i64(pp, GP_IS_COMPUTE) == 0 {
+            << core.set_error("invalid compute pipeline")
+        }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        if ffi.read_ptr(cmd, GC_BOUND_PIPE) == pp { << 0 }
+        sh := ffi.read_ptr(cmd, GC_SHADOW)
+        pso := ffi.read_ptr(pp, GP_PTR)
+        if ffi.read_ptr(sh, SH_PSO) != pso {
+            b := mtl_blob()
+            c_msg_void_1p(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_SET_COMP_PSO), pso)
+            ffi.write_ptr(sh, SH_PSO, pso)
+        }
+        ffi.write_ptr(cmd, GC_BOUND_PIPE, pp)
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_bind_sampler(dev_id int, cmd_id int, slot int, tex_id int, samp_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        sp := mtl_find_samp(d, samp_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) || ffi.is_null(sp) { << core.set_error("invalid compute texture/sampler") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        mtl_tx := ffi.read_ptr(tx, GT_PTR)
+        mtl_sp := ffi.read_ptr(sp, GS_PTR)
+        if slot >= 0 && slot < 16 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := slot * 8
+            if ffi.read_ptr(sh, SH_VTEX + off_b) != mtl_tx {
+                ffi.write_ptr(sh, SH_VTEX + off_b, mtl_tx)
+                ffi.write_i64(sh, SH_VTEX_DIRTY, ffi.read_i64(sh, SH_VTEX_DIRTY) | (1 << slot))
+                ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            }
+            if ffi.read_ptr(sh, SH_VSAMP + off_b) != mtl_sp {
+                ffi.write_ptr(sh, SH_VSAMP + off_b, mtl_sp)
+                ffi.write_i64(sh, SH_VSAMP_DIRTY, ffi.read_i64(sh, SH_VSAMP_DIRTY) | (1 << slot))
+                ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            }
+            << 0
+        }
+        b := mtl_blob()
+        ms := ffi.read_ptr(b, MB_MSG_SEND)
+        c_msg_void_p_u64(ms, ke, ffi.read_ptr(b, MB_SEL_SET_TEX), mtl_tx, u64(slot))
+        c_msg_void_p_u64(ms, ke, ffi.read_ptr(b, MB_SEL_SET_SAMP), mtl_sp, u64(slot))
+    }
+    << 0
+}
+
+// Compute storage textures: rw_slot_offset = bound_shader.num_samplers + slot (matches SDL3/xum/nexus)
+pub fn be_gpu_compute_bind_storage_texture(dev_id int, cmd_id int, slot int, tex_id int, explicit_offset int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        tx := mtl_find_tex(d, tex_id)
+        if ffi.is_null(cmd) || ffi.is_null(tx) { << core.set_error("invalid compute storage texture") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        $base := explicit_offset
+        if base < 0 {
+            pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+            if !ffi.is_null(pp) {
+                base = ffi.read_i64(pp, GP_CS_SAMP)
+            } else {
+                base = 0
+            }
+        }
+        idx := base + slot
+        mtl_tx := ffi.read_ptr(tx, GT_PTR)
+        if idx >= 0 && idx < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := idx * 8
+            if ffi.read_ptr(sh, SH_VTEX + off_b) == mtl_tx { << 0 }
+            ffi.write_ptr(sh, SH_VTEX + off_b, mtl_tx)
+            ffi.write_i64(sh, SH_VTEX_DIRTY, ffi.read_i64(sh, SH_VTEX_DIRTY) | (1 << idx))
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        c_msg_void_p_u64(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_SET_TEX), mtl_tx, u64(idx))
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_bind_storage_buffer(dev_id int, cmd_id int, slot int, buf_id int, explicit_offset int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid compute storage buffer") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        $base := explicit_offset
+        if base < 0 {
+            pp := ffi.read_ptr(cmd, GC_BOUND_PIPE)
+            if !ffi.is_null(pp) {
+                base = ffi.read_i64(pp, GP_CS_UNIF)
+            } else {
+                base = 0
+            }
+        }
+        idx := base + slot
+        mtl_ptr := ffi.read_ptr(bf, GB_PTR)
+        if idx >= 0 && idx < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := idx * 8
+            if ffi.read_ptr(sh, SH_VBUF_PTR + off_b) == mtl_ptr && ffi.read_i64(sh, SH_VBUF_OFF + off_b) == 0 { << 0 }
+            ffi.write_ptr(sh, SH_VBUF_PTR + off_b, mtl_ptr)
+            ffi.write_i64(sh, SH_VBUF_OFF + off_b, 0)
+            ffi.write_i64(sh, SH_VBUF_DIRTY, ffi.read_i64(sh, SH_VBUF_DIRTY) | (1 << idx))
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        c_msg_void_p_u64_u64(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_SET_BUF), mtl_ptr, u64(0), u64(idx))
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_push_uniform(dev_id int, cmd_id int, slot int, data &[]u8) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        if data.len == 0 { << 0 }
+        if !ubuf_alloc(d, cmd, ffi.bytes_ptr(data), data.len) {
+            << core.set_error("compute uniform buffer allocation failed")
+        }
+        mtl_buf := ffi.read_ptr(cmd, GC_UOUT_PTR)
+        uoff := ffi.read_i64(cmd, GC_UOUT_OFF)
+        if slot >= 0 && slot < 31 {
+            sh := ffi.read_ptr(cmd, GC_SHADOW)
+            off_b := slot * 8
+            ffi.write_ptr(sh, SH_VBUF_PTR + off_b, mtl_buf)
+            ffi.write_i64(sh, SH_VBUF_OFF + off_b, uoff)
+            ffi.write_i64(sh, SH_VBUF_DIRTY, ffi.read_i64(sh, SH_VBUF_DIRTY) | (1 << slot))
+            ffi.write_i64(sh, SH_ANY_DIRTY, 1)
+            << 0
+        }
+        b := mtl_blob()
+        c_msg_void_p_u64_u64(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_SET_BUF), mtl_buf, u64(uoff), u64(slot))
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_dispatch(dev_id int, cmd_id int, gx int, gy int, gz int, tx int, ty int, tz int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        if ffi.is_null(cmd) { << core.set_error("invalid command") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        flush_compute_bindings(cmd)
+        b := mtl_blob()
+        c_msg_void_dispatch(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_DISPATCH),
+            MTLSize{width: u64(gx), height: u64(gy), depth: u64(gz)},
+            MTLSize{width: u64(tx), height: u64(ty), depth: u64(tz)})
+    }
+    << 0
+}
+
+pub fn be_gpu_compute_dispatch_indirect(dev_id int, cmd_id int, buf_id int, offset int, tx int, ty int, tz int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        cmd := mtl_find_cmd(d, cmd_id)
+        bf := mtl_find_buf(d, buf_id)
+        if ffi.is_null(cmd) || ffi.is_null(bf) { << core.set_error("invalid indirect compute buffer") }
+        ke := ffi.read_ptr(cmd, GC_CMP_ENC)
+        if ffi.is_null(ke) { << core.set_error("no active compute pass") }
+        flush_compute_bindings(cmd)
+        b := mtl_blob()
+        c_msg_void_dispatch_ind(ffi.read_ptr(b, MB_MSG_SEND), ke, ffi.read_ptr(b, MB_SEL_DISPATCH_IND),
+            ffi.read_ptr(bf, GB_PTR), u64(offset),
+            MTLSize{width: u64(tx), height: u64(ty), depth: u64(tz)})
+    }
+    << 0
+}
+
+// ----- Fences & Synchronous/Async Helpers -----
+
+pub fn be_gpu_fence_ready(dev_id int, fence_id int) bool {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << false }
+    unsafe {
+        fn_rec := mtl_find_rec(ffi.read_ptr(d, GD_FENCES), fence_id, GF_NEXT)
+        if ffi.is_null(fn_rec) { << false }
+        if ffi.read_i64(fn_rec, GF_DONE) != 0 { << true }
+        cb := ffi.read_ptr(fn_rec, GF_CMDBUF)
+        if ffi.is_null(cb) { << true }
+        b := mtl_blob()
+        st := c_msg_u64_0(ffi.read_ptr(b, MB_MSG_SEND), cb, ffi.read_ptr(b, MB_SEL_STATUS))
+        if st >= u64(4) {
+            ffi.write_i64(fn_rec, GF_DONE, 1)
+            reclaim_deferred(d)
+            ubuf_reclaim(d)
+            << true
+        }
+        << false
+    }
+}
+
+pub fn be_gpu_fence_wait(dev_id int, fence_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << core.set_error("closed or invalid GPU device") }
+    unsafe {
+        fn_rec := mtl_find_rec(ffi.read_ptr(d, GD_FENCES), fence_id, GF_NEXT)
+        if ffi.is_null(fn_rec) { << core.set_error("closed or invalid fence") }
+        if ffi.read_i64(fn_rec, GF_DONE) == 0 {
+            cb := ffi.read_ptr(fn_rec, GF_CMDBUF)
+            if !ffi.is_null(cb) {
+                b := mtl_blob()
+                c_msg_void_0(ffi.read_ptr(b, MB_MSG_SEND), cb, ffi.read_ptr(b, MB_SEL_WAIT_COMPLETED))
+            }
+            ffi.write_i64(fn_rec, GF_DONE, 1)
+        }
+        reclaim_deferred(d)
+        ubuf_reclaim(d)
+    }
+    << 0
+}
+
+pub fn be_gpu_fence_close(dev_id int, fence_id int) int {
+    d := mtl_find_dev(dev_id)
+    if ffi.is_null(d) { << 0 }
+    unsafe {
+        $prev := ffi.null()
+        $cur := ffi.read_ptr(d, GD_FENCES)
+        while !ffi.is_null(cur) {
+            if ffi.read_i64(cur, GF_ID) == fence_id { <- }
+            prev = cur
+            cur = ffi.read_ptr(cur, GF_NEXT)
+        }
+        if ffi.is_null(cur) { << 0 }
+        if ffi.is_null(prev) {
+            ffi.write_ptr(d, GD_FENCES, ffi.read_ptr(cur, GF_NEXT))
+        } else {
+            ffi.write_ptr(prev, GF_NEXT, ffi.read_ptr(cur, GF_NEXT))
+        }
+        objc_release(ffi.read_ptr(cur, GF_STAGING))
+        objc_release(ffi.read_ptr(cur, GF_CMDBUF))
+        ffi.write_ptr(cur, GF_STAGING, ffi.null())
+        ffi.write_ptr(cur, GF_CMDBUF, ffi.null())
+        ffi.write_ptr(cur, GF_NEXT, ffi.read_ptr(d, GD_FREE_FENCES))
+        ffi.write_ptr(d, GD_FREE_FENCES, cur)
+        << 0
+    }
+}

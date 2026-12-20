@@ -1,0 +1,40 @@
+@main
+
+app #"github.com/xulang-org/xudl/app"
+input #"github.com/xulang-org/xudl/input"
+sys #"github.com/xulang-org/xudl/sys"
+
+fn main() int {
+    assert(app.is_main_thread())
+    println("[PASS] app.is_main_thread() = true")
+
+    disps := sys.displays()
+    println("Displays count: " + str(disps.len))
+    assert(disps.len >= 1)
+    for i in 0:disps.len {
+        d := &disps[i]
+        println("  - " + d.name + " " + str(d.width) + "x" + str(d.height) + " scale=" + str(int(d.scale)) + " primary=" + str(d.primary))
+        assert(d.width > 0 && d.height > 0 && d.scale >= 1.0)
+    }
+    println("[PASS] sys.displays() verified")
+
+    pwr := sys.power_info()
+    println("Power state=" + str(pwr.state) + " percent=" + str(pwr.percent))
+    assert(pwr.state >= sys.POWER_UNKNOWN && pwr.state <= sys.POWER_CHARGED)
+    println("[PASS] sys.power_info() verified")
+
+    theme := sys.system_theme()
+    loc := sys.system_locale()
+    println("Theme=" + str(theme) + " Locale=" + loc)
+    assert(theme == sys.THEME_LIGHT || theme == sys.THEME_DARK)
+    assert(loc.len > 0)
+    println("[PASS] sys.system_theme() and sys.system_locale() verified")
+
+    gp_cnt := input.gamepad_count()
+    println("Gamepads connected: " + str(gp_cnt))
+    assert(gp_cnt >= 0)
+    println("[PASS] input.gamepad_count() verified")
+
+    println("ALL M4 MACOS SYS & INPUT TESTS PASSED")
+    << 0
+}

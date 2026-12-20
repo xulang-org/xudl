@@ -1,0 +1,48 @@
+@"github.com/xulang-org/xudl/input"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+events #"github.com/xulang-org/xudl/events"
+
+pub struct GamepadState {
+    pub id int
+    pub connected bool
+    pub name string
+    pub buttons_mask int
+    pub axes []f64
+}
+
+pub fn poll_gamepads() []GamepadState {
+    raw := be.be_input_poll_gamepads()
+    $out := []GamepadState{}
+    for i in 0:raw.len {
+        $ax := []f64{}
+        for j in 0:raw[i].axes.len { ax.push(raw[i].axes[j]) }
+        out.push(GamepadState{
+            id: raw[i].id,
+            connected: raw[i].connected,
+            name: raw[i].name + "",
+            buttons_mask: raw[i].buttons_mask,
+            axes: ax
+        })
+    }
+    << out
+}
+
+pub fn gamepad_count() int {
+    << be.be_input_poll_gamepads().len
+}
+
+pub fn (gp &GamepadState) button_pressed(pad_btn int) bool {
+    if pad_btn < 0 || pad_btn >= events.PAD_COUNT { << false }
+    << (gp.buttons_mask & (1 << pad_btn)) != 0
+}
+
+pub fn (gp &GamepadState) axis(axis_id int) f64 {
+    if axis_id < 0 || axis_id >= gp.axes.len { << 0.0 }
+    << gp.axes[axis_id]
+}
+
+pub fn set_rumble(gamepad_id int, low_freq f64, high_freq f64, duration_ms int) int {
+    << core.fail_status("input", be.be_input_gamepad_rumble(gamepad_id, low_freq, high_freq, duration_ms)) >>>
+}

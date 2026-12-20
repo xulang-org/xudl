@@ -1,0 +1,138 @@
+@"github.com/xulang-org/xudl/audio"
+
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+#errors
+
+pub const FORMAT_PCM16 = be.AUDIO_FMT_PCM16
+pub const FORMAT_F32 = be.AUDIO_FMT_F32
+pub const MAX_STREAM_SAMPLES = 262144
+
+pub struct Spec {
+    pub sample_rate int
+    pub channels int
+    pub format int
+}
+
+pub struct DeviceInfo {
+    pub id string
+    pub name string
+    pub is_default bool
+}
+
+pub struct Stream {
+    handle int
+    spec Spec
+}
+
+pub fn list_devices() []DeviceInfo {
+    raw := be.be_audio_list_devices()
+    $out := []DeviceInfo{}
+    for i in 0:raw.len {
+        out.push(DeviceInfo{
+            id: raw[i].id + "",
+            name: raw[i].name + "",
+            is_default: raw[i].is_default
+        })
+    }
+    << out
+}
+
+pub fn empty_stream() Stream {
+    << Stream{handle: 0, spec: Spec{sample_rate: 48000, channels: 2, format: FORMAT_PCM16}}
+}
+
+pub fn open_playback(spec Spec) Stream {
+    handle := core.fail_status("audio", be.be_audio_open(spec.sample_rate, spec.channels, spec.format, false)) >>>
+    << Stream{handle: handle, spec: spec}
+}
+
+pub fn open_dummy_playback(spec Spec) Stream {
+    handle := core.fail_status("audio", be.be_audio_open(spec.sample_rate, spec.channels, spec.format, true)) >>>
+    << Stream{handle: handle, spec: spec}
+}
+
+pub fn open_pcm16_stereo(sample_rate int) Stream {
+    << open_playback(Spec{sample_rate: sample_rate, channels: 2, format: FORMAT_PCM16}) >>>
+}
+
+pub fn open_f32_stereo(sample_rate int) Stream {
+    << open_playback(Spec{sample_rate: sample_rate, channels: 2, format: FORMAT_F32}) >>>
+}
+
+pub fn (s &Stream) sample_rate() int { << s.spec.sample_rate }
+pub fn (s &Stream) channels() int { << s.spec.channels }
+pub fn (s &Stream) format() int { << s.spec.format }
+pub fn (s &Stream) is_open() bool { << s.handle > 0 }
+
+pub fn (s &Stream) pause(paused bool) int {
+    << core.fail_status("audio", be.be_audio_pause(s.handle, paused)) >>>
+}
+
+pub fn (s &Stream) set_gain(gain f64) int {
+    << core.fail_status("audio", be.be_audio_set_gain(s.handle, gain)) >>>
+}
+
+pub fn (s &Stream) queued_bytes() int {
+    << core.fail_status("audio", be.be_audio_queued_bytes(s.handle)) >>>
+}
+
+pub fn (s &Stream) queued_frames() int {
+    << core.fail_status("audio", be.be_audio_queued_frames(s.handle)) >>>
+}
+
+pub fn (s &Stream) submit_pcm16(samples &[]i16) int {
+    if samples.len > MAX_STREAM_SAMPLES {
+        >> errors.new("audio: sample batch exceeds MAX_STREAM_SAMPLES")
+    }
+    << core.fail_status("audio", be.be_audio_submit_pcm16(s.handle, samples)) >>>
+}
+
+// Convenience wrapper for Nexus mixer []int PCM16 batches (clamped to i16 range).
+pub fn (s &Stream) submit_pcm16_i64(samples &[]int) int {
+    if samples.len > MAX_STREAM_SAMPLES {
+        >> errors.new("audio: sample batch exceeds MAX_STREAM_SAMPLES")
+    }
+    $pcm := []i16{}
+    pcm.reserve(samples.len)
+    for i in 0:samples.len {
+        $v := samples[i]
+        if v > 32767 { v = 32767 }
+        if v < -32768 { v = -32768 }
+        pcm.push(i16(v))
+    }
+    << core.fail_status("audio", be.be_audio_submit_pcm16(s.handle, &pcm)) >>>
+}
+
+pub fn (s &Stream) submit_f32(samples &[]f32) int {
+    if samples.len > MAX_STREAM_SAMPLES {
+        >> errors.new("audio: sample batch exceeds MAX_STREAM_SAMPLES")
+    }
+    << core.fail_status("audio", be.be_audio_submit_f32(s.handle, samples)) >>>
+}
+
+pub fn (s &Stream) clear() int {
+    << core.fail_status("audio", be.be_audio_clear(s.handle)) >>>
+}
+
+pub fn (s &Stream) driver_name() string {
+    name := be.be_audio_driver_name(s.handle)
+    if name.len == 0 {
+        >> errors.new("audio: closed or invalid stream")
+    }
+    << name
+}
+
+pub fn (s $&Stream) close() int {
+    if s.handle == 0 { << 0 }
+    h := s.handle
+    s.handle = 0
+    << core.fail_status("audio", be.be_audio_close(h)) >>>
+}
+
+fn (s $&Stream) drop() {
+    if s.handle > 0 {
+        _ := be.be_audio_close(s.handle)
+        s.handle = 0
+    }
+}

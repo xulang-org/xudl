@@ -1,0 +1,52 @@
+@main
+
+app #"github.com/xulang-org/xudl/app"
+sys #"github.com/xulang-org/xudl/sys"
+#os
+
+fn has_smoke_flag() bool {
+    args := os.args()
+    for i in 0:args.len {
+        if args[i] == "--smoke" { << true }
+    }
+    << false
+}
+
+fn run_demo(smoke bool) int {
+    assert(app.is_main_thread())
+    disps := sys.displays()
+    assert(disps.len >= 1)
+    pwr := sys.power_info()
+    loc := sys.system_locale()
+    thm := sys.system_theme()
+    println("Displays=" + str(disps.len) + " Power=" + str(pwr.state) + " Theme=" + str(thm) + " Locale=" + loc)
+    if smoke {
+        println("PASS: M4 sys_dialogs_demo --smoke")
+        << 0
+    }
+    btn := sys.message_box(&sys.MessageBoxOptions{
+        title: "xudl Dialog Demo",
+        message: "Open a file picker?",
+        level: sys.MSG_INFO,
+        buttons: ["Open File", "Cancel"]
+    }) >>>
+    if btn == 0 {
+        files := sys.open_file_dialog(&sys.FileDialogOptions{
+            title: "Select a file",
+            default_dir: "",
+            default_name: "",
+            allow_multiple: false,
+            pick_folders: false
+        })
+        println("Selected files: " + str(files.len))
+    }
+    << 0
+}
+
+fn main() int {
+    rc := run_demo(has_smoke_flag()) >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

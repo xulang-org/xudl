@@ -1,0 +1,270 @@
+@"github.com/xulang-org/xudl/backend"
+$macos
+
+core #"github.com/xulang-org/xudl/core"
+#ffi
+
+const MACOS_SYS_SLOT = "github.com/xulang-org/xudl/backend/macos/sys"
+
+const SB_INIT = 0
+const SB_IOKIT = 8
+const SB_PS_INFO = 16
+const SB_PS_LIST = 24
+const SB_PS_DESC = 32
+const SB_SIZE = 48
+
+extern "C" {
+    fn c_iops_info(fn_ptr c_ptr) c_ptr = dynamic
+    fn c_iops_list(fn_ptr c_ptr, blob c_ptr) c_ptr = dynamic
+    fn c_iops_desc(fn_ptr c_ptr, blob c_ptr, ps c_ptr) c_ptr = dynamic
+}
+
+fn sys_blob() c_ptr {
+    unsafe { << ffi.process_slot_get_or_alloc(&MACOS_SYS_SLOT, SB_SIZE) }
+}
+
+fn iokit_ensure() bool {
+    if !objc_ensure() { << false }
+    unsafe {
+        b := sys_blob()
+        if ffi.is_null(b) { << false }
+        if ffi.read_i64(b, SB_INIT) != 0 { << !ffi.is_null(ffi.read_ptr(b, SB_IOKIT)) }
+        fw := ffi.dlopen(&"/System/Library/Frameworks/IOKit.framework/IOKit")
+        ffi.write_ptr(b, SB_IOKIT, fw)
+        if !ffi.is_null(fw) {
+            ffi.write_ptr(b, SB_PS_INFO, ffi.dlsym(fw, &"IOPSCopyPowerSourcesInfo"))
+            ffi.write_ptr(b, SB_PS_LIST, ffi.dlsym(fw, &"IOPSCopyPowerSourcesList"))
+            ffi.write_ptr(b, SB_PS_DESC, ffi.dlsym(fw, &"IOPSGetPowerSourceDescription"))
+        }
+        ffi.write_i64(b, SB_INIT, 1)
+        << !ffi.is_null(fw)
+    }
+}
+
+pub fn be_sys_displays() []DisplayDesc {
+    $out := []DisplayDesc{}
+    if !objc_ensure() { << out }
+    pool := pool_push()
+    scr_cls := objc_cls("NSScreen")
+    main_scr := msg0(scr_cls, "mainScreen")
+    screens := msg0(scr_cls, "screens")
+    if !ffi.is_null(screens) {
+        cnt := msg_i64_0(screens, "count")
+        for i in 0:cnt {
+            scr := msg1i(screens, "objectAtIndex:", i)
+            if ffi.is_null(scr) { -> }
+            frame := msg_rect_0(scr, "frame")
+            vis := msg_rect_0(scr, "visibleFrame")
+            $scale := msg_f64_0(scr, "backingScaleFactor")
+            if scale <= 0.0 { scale = 1.0 }
+            $name := "Display " + str(i + 1)
+            if msg_u8_1p(scr, "respondsToSelector:", objc_sel("localizedName")) {
+                ln := from_ns_string(msg0(scr, "localizedName"))
+                if ln.len > 0 { name = ln }
+            }
+            out.push(DisplayDesc{
+                id: i + 1,
+                name: name,
+                x: int(frame.origin.x),
+                y: int(frame.origin.y),
+                width: int(frame.size.width),
+                height: int(frame.size.height),
+                work_x: int(vis.origin.x),
+                work_y: int(vis.origin.y),
+                work_width: int(vis.size.width),
+                work_height: int(vis.size.height),
+                scale: scale,
+                primary: scr == main_scr
+            })
+        }
+    }
+    pool_pop(pool)
+    << out
+}
+
+pub fn be_sys_power_info() PowerSnapshot {
+    $snap := PowerSnapshot{state: POWER_UNKNOWN, percent: -1, seconds_left: -1}
+    if !iokit_ensure() { << snap }
+    pool := pool_push()
+    unsafe {
+        b := sys_blob()
+        ob := objc_blob()
+        info_fn := ffi.read_ptr(b, SB_PS_INFO)
+        list_fn := ffi.read_ptr(b, SB_PS_LIST)
+        desc_fn := ffi.read_ptr(b, SB_PS_DESC)
+        if ffi.is_null(info_fn) || ffi.is_null(list_fn) || ffi.is_null(desc_fn) {
+            pool_pop(pool)
+            << snap
+        }
+        ps_blob := c_iops_info(info_fn)
+        if ffi.is_null(ps_blob) {
+            pool_pop(pool)
+            << snap
+        }
+        list := c_iops_list(list_fn, ps_blob)
+        cf_rel := ffi.read_ptr(ob, OBJC_OFF_CF_RELEASE)
+        if !ffi.is_null(list) {
+            cnt := int(c_cf_array_cnt(ffi.read_ptr(ob, OBJC_OFF_CF_ARRAY_CNT), list))
+            if cnt == 0 {
+                snap.state = POWER_NO_BATTERY
+            } else {
+                ps := c_cf_array_val(ffi.read_ptr(ob, OBJC_OFF_CF_ARRAY_VAL), list, i64(0))
+                dict := c_iops_desc(desc_fn, ps_blob, ps)
+                if !ffi.is_null(dict) {
+                    cf_dict_val := ffi.read_ptr(ob, OBJC_OFF_CF_DICT_VAL)
+                    cf_num_val := ffi.read_ptr(ob, OBJC_OFF_CF_NUM_VAL)
+                    cf_bool_val := ffi.read_ptr(ob, OBJC_OFF_CF_BOOL_VAL)
+
+                    k_state := ns_string(&"Power Source State")
+                    v_state := c_cf_dict_val(cf_dict_val, dict, k_state)
+                    state_str := from_ns_string(v_state)
+
+                    k_chg := ns_string(&"Is Charging")
+                    v_chg := c_cf_dict_val(cf_dict_val, dict, k_chg)
+                    $charging := false
+                    if !ffi.is_null(v_chg) {
+                        charging = c_cf_bool_val(cf_bool_val, v_chg) != u8(0)
+                    }
+
+                    k_cap := ns_string(&"Current Capacity")
+                    v_cap := c_cf_dict_val(cf_dict_val, dict, k_cap)
+                    if !ffi.is_null(v_cap) {
+                        num_box := ffi.calloc(8)
+                        // kCFNumberSInt64Type = 4
+                        if c_cf_num_val(cf_num_val, v_cap, i64(4), num_box) != u8(0) {
+                            snap.percent = ffi.read_i64(num_box, 0)
+                        }
+                        ffi.free(num_box)
+                    }
+
+                    k_tte := ns_string(&"Time to Empty")
+                    v_tte := c_cf_dict_val(cf_dict_val, dict, k_tte)
+                    if !ffi.is_null(v_tte) {
+                        num_box := ffi.calloc(8)
+                        if c_cf_num_val(cf_num_val, v_tte, i64(4), num_box) != u8(0) {
+                            mins := ffi.read_i64(num_box, 0)
+                            if mins >= 0 { snap.seconds_left = mins * 60 }
+                        }
+                        ffi.free(num_box)
+                    }
+
+                    if state_str == "Battery Power" {
+                        snap.state = POWER_ON_BATTERY
+                    } else if charging {
+                        snap.state = POWER_CHARGING
+                    } else if snap.percent >= 100 {
+                        snap.state = POWER_CHARGED
+                    } else {
+                        snap.state = POWER_NO_BATTERY
+                    }
+                }
+            }
+            c_cf_release(cf_rel, list)
+        }
+        c_cf_release(cf_rel, ps_blob)
+    }
+    pool_pop(pool)
+    << snap
+}
+
+pub fn be_sys_theme() int {
+    if !objc_ensure() { << THEME_UNKNOWN }
+    pool := pool_push()
+    ud := msg0(objc_cls("NSUserDefaults"), "standardUserDefaults")
+    val := from_ns_string(msg1p(ud, "stringForKey:", ns_string(&"AppleInterfaceStyle")))
+    pool_pop(pool)
+    if val == "Dark" { << THEME_DARK }
+    << THEME_LIGHT
+}
+
+pub fn be_sys_locale() string {
+    if !objc_ensure() { << "en_US" }
+    pool := pool_push()
+    loc := msg0(objc_cls("NSLocale"), "currentLocale")
+    id := from_ns_string(msg0(loc, "localeIdentifier"))
+    pool_pop(pool)
+    if id.len == 0 { << "en_US" }
+    << id
+}
+
+pub fn be_sys_message_box(desc &MessageBoxDesc) int {
+    if !ensure_app_and_classes() { << core.set_error("AppKit unavailable") }
+    pool := pool_push()
+    alert := msg0(msg0(objc_cls("NSAlert"), "alloc"), "init")
+    msg_v1p(alert, "setMessageText:", ns_string(&desc.title))
+    msg_v1p(alert, "setInformativeText:", ns_string(&desc.message))
+    // NSAlertStyle: 0 Warning, 1 Informational, 2 Critical
+    $style := 1
+    if desc.level == 1 { style = 0 }
+    if desc.level == 2 { style = 2 }
+    msg_v1u(alert, "setAlertStyle:", u64(style))
+    for i in 0:desc.buttons.len {
+        _ := msg1p(alert, "addButtonWithTitle:", ns_string(&desc.buttons[i]))
+    }
+    resp := msg_i64_0(alert, "runModal")
+    objc_release(alert)
+    pool_pop(pool)
+    // NSAlertFirstButtonReturn = 1000
+    << resp - 1000
+}
+
+pub fn be_sys_file_dialog(desc &FileDialogDesc) []string {
+    $out := []string{}
+    if !ensure_app_and_classes() { << out }
+    pool := pool_push()
+    $panel := ffi.null()
+    if desc.is_save {
+        panel = msg0(objc_cls("NSSavePanel"), "savePanel")
+    } else {
+        panel = msg0(objc_cls("NSOpenPanel"), "openPanel")
+        msg_v1b(panel, "setCanChooseFiles:", !desc.pick_folders)
+        msg_v1b(panel, "setCanChooseDirectories:", desc.pick_folders)
+        msg_v1b(panel, "setAllowsMultipleSelection:", desc.allow_multiple)
+    }
+    if desc.title.len > 0 {
+        msg_v1p(panel, "setTitle:", ns_string(&desc.title))
+    }
+    if desc.default_name.len > 0 {
+        msg_v1p(panel, "setNameFieldStringValue:", ns_string(&desc.default_name))
+    }
+    if desc.default_dir.len > 0 {
+        url := msg1p(objc_cls("NSURL"), "fileURLWithPath:", ns_string(&desc.default_dir))
+        if !ffi.is_null(url) { msg_v1p(panel, "setDirectoryURL:", url) }
+    }
+    resp := msg_i64_0(panel, "runModal")
+    if resp == 1 { // NSModalResponseOK
+        if desc.is_save {
+            url := msg0(panel, "URL")
+            if !ffi.is_null(url) {
+                p := from_ns_string(msg0(url, "path"))
+                if p.len > 0 { out.push(p) }
+            }
+        } else {
+            urls := msg0(panel, "URLs")
+            cnt := msg_i64_0(urls, "count")
+            for i in 0:cnt {
+                url := msg1i(urls, "objectAtIndex:", i)
+                if !ffi.is_null(url) {
+                    p := from_ns_string(msg0(url, "path"))
+                    if p.len > 0 { out.push(p) }
+                }
+            }
+        }
+    }
+    pool_pop(pool)
+    << out
+}
+
+pub fn be_sys_open_url(url string) int {
+    if !objc_ensure() { << core.set_error("AppKit unavailable") }
+    pool := pool_push()
+    ws := msg0(objc_cls("NSWorkspace"), "sharedWorkspace")
+    nsurl := msg1p(objc_cls("NSURL"), "URLWithString:", ns_string(&url))
+    $ok := false
+    if !ffi.is_null(ws) && !ffi.is_null(nsurl) {
+        ok = msg_u8_1p(ws, "openURL:", nsurl)
+    }
+    pool_pop(pool)
+    if !ok { << core.set_error("NSWorkspace openURL failed") }
+    << 0
+}

@@ -1,0 +1,63 @@
+@"github.com/xulang-org/xudl/core"
+
+#errors
+#ffi
+
+const SLOT_ERR_KEY = "github.com/xulang-org/xudl/core/error"
+const ERR_CAP = 1024
+const ERR_OFF_LEN = 0
+const ERR_OFF_BYTES = 8
+const ERR_BLOB_SIZE = 1040
+
+fn err_blob() c_ptr {
+    unsafe { << ffi.process_slot_get_or_alloc(&SLOT_ERR_KEY, ERR_BLOB_SIZE) }
+}
+
+pub fn set_error(msg string) int {
+    unsafe {
+        p := err_blob()
+        if ffi.is_null(p) { << -1 }
+        $n := msg.len
+        if n > ERR_CAP - 1 { n = ERR_CAP - 1 }
+        ffi.write_i64(p, ERR_OFF_LEN, n)
+        for i in 0:n {
+            ffi.write_u8(p, ERR_OFF_BYTES + i, u8(msg[i]))
+        }
+        ffi.write_u8(p, ERR_OFF_BYTES + n, u8(0))
+    }
+    << -1
+}
+
+pub fn clear_error() {
+    unsafe {
+        p := err_blob()
+        if ffi.is_null(p) { << }
+        ffi.write_i64(p, ERR_OFF_LEN, 0)
+        ffi.write_u8(p, ERR_OFF_BYTES, u8(0))
+    }
+}
+
+pub fn take_error() string {
+    unsafe {
+        p := err_blob()
+        if ffi.is_null(p) { << "" }
+        n := ffi.read_i64(p, ERR_OFF_LEN)
+        if n <= 0 { << "" }
+        $out := ""
+        for i in 0:n {
+            out.push_str(string_from_byte(int(ffi.read_u8(p, ERR_OFF_BYTES + i))))
+        }
+        ffi.write_i64(p, ERR_OFF_LEN, 0)
+        ffi.write_u8(p, ERR_OFF_BYTES, u8(0))
+        << out
+    }
+}
+
+pub fn fail_status(prefix string, status int) int {
+    if status >= 0 { << status }
+    msg := take_error()
+    if msg.len == 0 {
+        >> errors.new(prefix + ": operation failed")
+    }
+    >> errors.new(prefix + ": " + msg)
+}

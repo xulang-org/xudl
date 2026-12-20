@@ -1,0 +1,151 @@
+@"github.com/xulang-org/xudl/backend"
+$windows
+
+core #"github.com/xulang-org/xudl/core"
+#ffi
+
+extern "C" {
+    fn w32_msgbox_w(fp c_ptr, hwnd c_ptr, text c_ptr, cap c_ptr, flags u32) c_int = dynamic
+    fn w32_power_status(fp c_ptr, out c_ptr) i32 = dynamic
+    fn w32_locale_name(fp c_ptr, buf c_ptr, len c_int) c_int = dynamic
+    fn w32_xinput_get(fp c_ptr, idx u32, state c_ptr) u32 = dynamic
+    fn w32_xinput_set(fp c_ptr, idx u32, vib c_ptr) u32 = dynamic
+}
+
+pub fn be_input_poll_gamepads() []GamepadSnapshot {
+    $out := []GamepadSnapshot{}
+    unsafe {
+        $xinp := ffi.dlopen(&"xinput1_4.dll")
+        if ffi.is_null(xinp) { xinp = ffi.dlopen(&"xinput9_1_0.dll") }
+        if ffi.is_null(xinp) { << out }
+        gfn := ffi.dlsym(xinp, &"XInputGetState")
+        if ffi.is_null(gfn) { << out }
+        st := ffi.calloc(16)
+        for i in 0:4 {
+            if w32_xinput_get(gfn, u32(i), st) == u32(0) {
+                btns := int(ffi.read_u16(st, 4))
+                lt := f64(int(ffi.read_u8(st, 6))) / 255.0
+                rt := f64(int(ffi.read_u8(st, 7))) / 255.0
+                lx := f64(int(ffi.read_i16(st, 8))) / 32768.0
+                ly := f64(int(ffi.read_i16(st, 10))) / 32768.0
+                rx := f64(int(ffi.read_i16(st, 12))) / 32768.0
+                ry := f64(int(ffi.read_i16(st, 14))) / 32768.0
+                out.push(GamepadSnapshot{
+                    id: i + 1, connected: true, name: "XInput Controller " + str(i + 1),
+                    buttons_mask: btns, axes: [lx, ly, rx, ry, lt, rt]
+                })
+            }
+        }
+        ffi.free(st)
+    }
+    << out
+}
+
+pub fn be_input_gamepad_rumble(id int, low f64, high f64, _duration_ms int) int {
+    unsafe {
+        $xinp := ffi.dlopen(&"xinput1_4.dll")
+        if ffi.is_null(xinp) { << core.set_error("XInput unavailable") }
+        sfn := ffi.dlsym(xinp, &"XInputSetState")
+        if ffi.is_null(sfn) { << core.set_error("XInputSetState unavailable") }
+        vib := ffi.calloc(4)
+        ffi.write_u16(vib, 0, u16(int(core.clamp_f64(low, 0.0, 1.0) * 65535.0)))
+        ffi.write_u16(vib, 2, u16(int(core.clamp_f64(high, 0.0, 1.0) * 65535.0)))
+        _ := w32_xinput_set(sfn, u32(id - 1), vib)
+        ffi.free(vib)
+    }
+    << 0
+}
+
+pub fn be_sys_displays() []DisplayDesc {
+    $w := 1920
+    $h := 1080
+    if win_ensure() {
+        unsafe {
+            b := win_blob()
+            sm := ffi.read_ptr(b, WF_SYS_METRICS)
+            if !ffi.is_null(sm) {
+                sw := int(w32_sys_metrics(sm, i32(0)))
+                sh := int(w32_sys_metrics(sm, i32(1)))
+                if sw > 0 && sh > 0 {
+                    w = sw
+                    h = sh
+                }
+            }
+        }
+    }
+    << [DisplayDesc{
+        id: 1, name: "Primary Monitor",
+        x: 0, y: 0, width: w, height: h,
+        work_x: 0, work_y: 0, work_width: w, work_height: h,
+        scale: 1.0, primary: true
+    }]
+}
+
+pub fn be_sys_power_info() PowerSnapshot {
+    $snap := PowerSnapshot{state: POWER_UNKNOWN, percent: -1, seconds_left: -1}
+    if !win_ensure() { << snap }
+    unsafe {
+        b := win_blob()
+        k32 := ffi.read_ptr(b, WB_KERNEL32)
+        pfn := ffi.dlsym(k32, &"GetSystemPowerStatus")
+        if ffi.is_null(pfn) { << snap }
+        st := ffi.calloc(16)
+        if w32_power_status(pfn, st) != i32(0) {
+            ac := int(ffi.read_u8(st, 0))
+            bflag := int(ffi.read_u8(st, 1))
+            pct := int(ffi.read_u8(st, 2))
+            if pct <= 100 { snap.percent = pct }
+            if (bflag & 128) != 0 {
+                snap.state = POWER_NO_BATTERY
+            } else if (bflag & 8) != 0 {
+                snap.state = POWER_CHARGING
+            } else if ac == 1 {
+                snap.state = POWER_CHARGED
+            } else if ac == 0 {
+                snap.state = POWER_ON_BATTERY
+            }
+        }
+        ffi.free(st)
+    }
+    << snap
+}
+
+pub fn be_sys_theme() int { << THEME_LIGHT }
+
+pub fn be_sys_locale() string {
+    if !win_ensure() { << "en-US" }
+    unsafe {
+        b := win_blob()
+        k32 := ffi.read_ptr(b, WB_KERNEL32)
+        lfn := ffi.dlsym(k32, &"GetUserDefaultLocaleName")
+        if ffi.is_null(lfn) { << "en-US" }
+        buf := ffi.calloc(180)
+        n := int(w32_locale_name(lfn, buf, i32(85)))
+        $out := "en-US"
+        if n > 1 {
+            $words := []u16{}
+            for i in 0:n - 1 { words.push(ffi.read_u16(buf, i * 2)) }
+            out = ffi.utf16le_words_to_utf8(&words)
+        }
+        ffi.free(buf)
+        << out
+    }
+}
+
+pub fn be_sys_message_box(desc &MessageBoxDesc) int {
+    if !win_ensure() { << core.set_error("Win32 user32.dll unavailable") }
+    unsafe {
+        b := win_blob()
+        mfn := ffi.dlsym(ffi.read_ptr(b, WB_USER32), &"MessageBoxW")
+        if ffi.is_null(mfn) { << core.set_error("MessageBoxW unavailable") }
+        tw := alloc_utf16_ptr(&desc.title)
+        mw := alloc_utf16_ptr(&desc.message)
+        rc := int(w32_msgbox_w(mfn, ffi.null(), mw, tw, u32(0x40)))
+        ffi.free(tw)
+        ffi.free(mw)
+        << rc - 1
+    }
+}
+
+pub fn be_sys_file_dialog(_desc &FileDialogDesc) []string { << []string{} }
+pub fn be_sys_open_url(_url string) int { << core.set_error("ShellExecuteW requires desktop shell") }

@@ -1,0 +1,513 @@
+@main
+
+gpu #"github.com/xulang-org/xudl/gpu"
+window #"github.com/xulang-org/xudl/window"
+#errors
+
+fn str_to_u8(s string) []u8 {
+    $out := []u8{}
+    out.reserve(s.len)
+    for i in 0:s.len { out.push(u8(s[i])) }
+    << out
+}
+
+fn push_u32_le(dst $&[]u8, v int) {
+    dst.push(u8(v & 255))
+    dst.push(u8((v >> 8) & 255))
+    dst.push(u8((v >> 16) & 255))
+    dst.push(u8((v >> 24) & 255))
+}
+
+fn read_u32_le(src &[]u8, off int) int {
+    << int(src[off]) | (int(src[off + 1]) << 8) | (int(src[off + 2]) << 16) | (int(src[off + 3]) << 24)
+}
+
+fn run_tests() int {
+    $fails := 0
+
+    // 1. Headless Device Probe & Open
+    assert(gpu.is_available(gpu.headless_options(gpu.METAL, gpu.SHADER_MSL)))
+    $dev := gpu.open(gpu.headless_options(gpu.METAL, gpu.SHADER_MSL)) >>>
+    assert(dev.backend() == gpu.METAL)
+    assert((dev.shader_formats() & gpu.SHADER_MSL) != 0)
+    println("Metal device: " + dev.name())
+
+    caps := dev.external_surface_caps()
+    assert(caps.supports_iosurface && caps.zero_copy_native)
+    println("[PASS] Metal headless open + IOSurface external caps")
+
+    // 2. Compute Buffer Shader (mul2_add7 over 256 u32 elements)
+    cs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct Params { uint add_val; uint pad0; uint pad1; uint pad2; };\nkernel void main0(constant Params& p [[buffer(0)]], device const uint* in_buf [[buffer(1)]], device uint* out_buf [[buffer(2)]], uint id [[thread_position_in_grid]]) {\n    if (id < 256u) { out_buf[id] = in_buf[id] * 2u + p.add_val; }\n}\n"
+    $cs_shd := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_COMPUTE, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(cs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 2, num_uniform_buffers: 1
+    }) >>>
+    $cs_pipe := dev.compute_pipeline(&cs_shd) >>>
+    $in_buf := dev.buffer(256 * 4, gpu.BUFFER_COMPUTE_STORAGE_READ) >>>
+    $out_buf := dev.buffer(256 * 4, gpu.BUFFER_COMPUTE_STORAGE_WRITE) >>>
+
+    $in_bytes := []u8{}
+    for i in 0:256 { push_u32_le($&in_bytes, i + 10) }
+    $up_f := dev.upload(&in_buf, 0, &in_bytes) >>>
+    _ := up_f.wait() >>>
+
+    $unif := []u8{}
+    push_u32_le($&unif, 7)
+    push_u32_le($&unif, 0)
+    push_u32_le($&unif, 0)
+    push_u32_le($&unif, 0)
+
+    $cmd1 := dev.command_encoder() >>>
+    $kp1 := cmd1.begin_compute() >>>
+    _ := kp1.bind_pipeline(&cs_pipe) >>>
+    _ := kp1.push_uniform(0, &unif) >>>
+    _ := kp1.bind_storage_buffer(0, &in_buf) >>>
+    _ := kp1.bind_storage_buffer(1, &out_buf) >>>
+    _ := kp1.dispatch(4, 1, 1, 64, 1, 1) >>>
+    _ := kp1.end() >>>
+    $f1 := cmd1.submit() >>>
+    _ := f1.wait() >>>
+
+    $rb1 := dev.download(&out_buf, 0, 256 * 4) >>>
+    $res1 := []u8{}
+    res1.resize_zero(256 * 4)
+    _ := rb1.read($&res1) >>>
+    for i in 0:256 {
+        got := read_u32_le(&res1, i * 4)
+        exp := (i + 10) * 2 + 7
+        if got != exp {
+            println("[FAIL] compute buf mismatch at " + str(i))
+            fails += 1
+            <-
+        }
+    }
+    println("[PASS] Compute buffer shader exact readback (256 u32 elements)")
+
+    // 3. xum-Style Fused Video Compute Shader (Texture3D LUT + 4 samplers + RW R8/RG8 storage textures at texture(4..5))
+    xum_msl := "#include <metal_stdlib>\nusing namespace metal;\nstruct SdlGpuUniforms { uint4 dims; float4 tint; };\nkernel void main0(\n    constant SdlGpuUniforms& u [[buffer(0)]],\n    texture2d<float> srcY [[texture(0)]],\n    texture2d<float> srcUV [[texture(1)]],\n    texture3d<float> lutTex [[texture(2)]],\n    texture2d<float> ovTex [[texture(3)]],\n    texture2d<float, access::write> dstY [[texture(4)]],\n    texture2d<float, access::write> dstUV [[texture(5)]],\n    sampler s0 [[sampler(0)]], sampler s1 [[sampler(1)]], sampler s2 [[sampler(2)]], sampler s3 [[sampler(3)]],\n    uint2 gid [[thread_position_in_grid]])\n{\n    if (gid.x >= u.dims.x || gid.y >= u.dims.y) return;\n    float y = srcY.sample(s0, float2(0.5f, 0.5f)).r;\n    float2 uv = srcUV.sample(s1, float2(0.5f, 0.5f)).rg;\n    float l = lutTex.sample(s2, float3(0.5f, 0.5f, 0.5f)).r;\n    float o = ovTex.sample(s3, float2(0.5f, 0.5f)).r;\n    dstY.write(float4(clamp(y * 0.5f + l * 0.25f + o * 0.25f, 0.0f, 1.0f), 0.0f, 0.0f, 1.0f), gid);\n    dstUV.write(float4(uv.x, uv.y, 0.0f, 1.0f), gid);\n}\n"
+    $xum_shd := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_COMPUTE, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(xum_msl), num_samplers: 4, num_storage_textures: 2,
+        num_storage_buffers: 0, num_uniform_buffers: 1
+    }) >>>
+    $xum_pipe := dev.compute_pipeline(&xum_shd) >>>
+    $samp := dev.sampler(gpu.sampler_defaults()) >>>
+    $src_y := dev.texture_2d(gpu.Texture2DDesc{format: gpu.R8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $src_uv := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RG8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $lut3d := dev.texture_3d(gpu.Texture3DDesc{format: gpu.RGBA8_UNORM, width: 2, height: 2, depth: 2, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $ov_tex := dev.texture_2d(gpu.Texture2DDesc{format: gpu.R8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $dst_y := dev.texture_2d(gpu.Texture2DDesc{format: gpu.R8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COMPUTE_STORAGE_WRITE | gpu.TEX_SAMPLER}) >>>
+    $dst_uv := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RG8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COMPUTE_STORAGE_WRITE | gpu.TEX_SAMPLER}) >>>
+
+    $y_bytes := []u8{}
+    for _ in 0:16 { y_bytes.push(u8(200)) }
+    $uv_bytes := []u8{}
+    for _ in 0:16 {
+        uv_bytes.push(u8(64))
+        uv_bytes.push(u8(192))
+    }
+    $lut_bytes := []u8{}
+    for _ in 0:8 {
+        lut_bytes.push(u8(120))
+        lut_bytes.push(u8(0))
+        lut_bytes.push(u8(0))
+        lut_bytes.push(u8(255))
+    }
+    $ov_bytes := []u8{}
+    for _ in 0:16 { ov_bytes.push(u8(80)) }
+
+    $uf1 := dev.upload_texture(&src_y, 0, &y_bytes) >>>
+    _ := uf1.wait() >>>
+    $uf2 := dev.upload_texture(&src_uv, 0, &uv_bytes) >>>
+    _ := uf2.wait() >>>
+    $uf3 := dev.upload_texture_3d(&lut3d, 0, &lut_bytes) >>>
+    _ := uf3.wait() >>>
+    $uf4 := dev.upload_texture(&ov_tex, 0, &ov_bytes) >>>
+    _ := uf4.wait() >>>
+
+    $xum_u := []u8{}
+    push_u32_le($&xum_u, 4)
+    push_u32_le($&xum_u, 4)
+    push_u32_le($&xum_u, 0)
+    push_u32_le($&xum_u, 0)
+    push_u32_le($&xum_u, 0)
+    push_u32_le($&xum_u, 0)
+    push_u32_le($&xum_u, 0)
+    push_u32_le($&xum_u, 0)
+
+    $cmd2 := dev.command_encoder() >>>
+    $kp2 := cmd2.begin_compute() >>>
+    _ := kp2.bind_pipeline(&xum_pipe) >>>
+    _ := kp2.push_uniform(0, &xum_u) >>>
+    _ := kp2.bind_sampler(0, &src_y, &samp) >>>
+    _ := kp2.bind_sampler(1, &src_uv, &samp) >>>
+    _ := kp2.bind_sampler_3d(2, &lut3d, &samp) >>>
+    _ := kp2.bind_sampler(3, &ov_tex, &samp) >>>
+    _ := kp2.bind_storage_texture(0, &dst_y) >>>
+    _ := kp2.bind_storage_texture(1, &dst_uv) >>>
+    _ := kp2.dispatch(1, 1, 1, 4, 4, 1) >>>
+    _ := kp2.end() >>>
+    $f2 := cmd2.submit() >>>
+    _ := f2.wait() >>>
+
+    $rb_y := dev.download_texture(&dst_y, 0) >>>
+    $out_y := []u8{}
+    out_y.resize_zero(16)
+    _ := rb_y.read($&out_y) >>>
+    $rb_uv := dev.download_texture(&dst_uv, 0) >>>
+    $out_uv := []u8{}
+    out_uv.resize_zero(32)
+    _ := rb_uv.read($&out_uv) >>>
+    // Expected Y ~ 200*0.5 + 120*0.25 + 80*0.25 = 100 + 30 + 20 = 150
+    y0 := int(out_y[0])
+    u0 := int(out_uv[0])
+    v0 := int(out_uv[1])
+    assert(y0 >= 148 && y0 <= 152 && u0 >= 62 && u0 <= 66 && v0 >= 190 && v0 <= 194)
+    println("[PASS] xum-style Texture3D + RW storage textures (texture(4..5)) exact readback Y=" + str(y0) + " UV=(" + str(u0) + "," + str(v0) + ")")
+
+    // 4. nexus-Style Graphics Render Pass (Reversed Vertex Slot 30-0 + MRT 2 Targets + Depth32 + draw_indirect)
+    vs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VIn { float2 pos [[attribute(0)]]; float4 col [[attribute(1)]]; };\nstruct VOut { float4 pos [[position]]; float4 col; };\nvertex VOut main0(VIn in [[stage_in]], constant uint4& boost [[buffer(0)]]) {\n    VOut o;\n    o.pos = float4(in.pos, 0.5f, 1.0f);\n    o.col = float4(clamp(in.col.r + float(boost.x) / 255.0f, 0.0f, 1.0f), in.col.g, in.col.b, 1.0f);\n    return o;\n}\n"
+    fs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VOut { float4 pos [[position]]; float4 col; };\nstruct MRT { float4 c0 [[color(0)]]; float4 c1 [[color(1)]]; };\nfragment MRT main0(VOut in [[stage_in]]) {\n    MRT m;\n    m.c0 = in.col;\n    m.c1 = float4(1.0f - in.col.r, in.col.g, 0.25f, 1.0f);\n    return m;\n}\n"
+    $vs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_VERTEX, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(vs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 1
+    }) >>>
+    $fs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_FRAGMENT, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(fs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $gp := dev.graphics_pipeline(&gpu.GraphicsPipelineDesc{
+        vertex_shader: vs.id(),
+        fragment_shader: fs.id(),
+        vertex_buffers: [gpu.VertexBufferDesc{slot: 0, pitch: 12, instance_step: false}],
+        vertex_attrs: [
+            gpu.VertexAttrDesc{location: 0, buffer_slot: 0, format: gpu.VTX_F32X2, offset: 0},
+            gpu.VertexAttrDesc{location: 1, buffer_slot: 0, format: gpu.VTX_U8X4_NORM, offset: 8}
+        ],
+        color_targets: [
+            gpu.ColorTargetDesc{format: gpu.RGBA8_UNORM, blend_mode: gpu.BLEND_NONE},
+            gpu.ColorTargetDesc{format: gpu.RGBA8_UNORM, blend_mode: gpu.BLEND_NONE}
+        ],
+        has_depth: true,
+        depth_format: gpu.DEPTH32_FLOAT,
+        depth_test: true,
+        depth_write: true,
+        depth_compare: gpu.CMP_GREATER_OR_EQUAL, // Reverse-Z check!
+        topology: gpu.PRIM_TRIANGLE_LIST,
+        cull_mode: gpu.CULL_NONE,
+        front_face: gpu.FRONT_CCW
+    }) >>>
+
+    // Fullscreen triangle vertices: float2 pos (-1,-1), (3,-1), (-1,3) + rgba(20, 200, 40, 255)
+    // Wait: pack f32 bits manually: -1.0 = 0xBF800000, 3.0 = 0x40400000
+    $vbytes := []u8{}
+    push_u32_le($&vbytes, 0xBF800000)
+    push_u32_le($&vbytes, 0xBF800000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+    push_u32_le($&vbytes, 0x40400000)
+    push_u32_le($&vbytes, 0xBF800000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+    push_u32_le($&vbytes, 0xBF800000)
+    push_u32_le($&vbytes, 0x40400000)
+    vbytes.push(u8(20))
+    vbytes.push(u8(200))
+    vbytes.push(u8(40))
+    vbytes.push(u8(255))
+
+    $vbuf := dev.buffer(vbytes.len, gpu.BUFFER_VERTEX) >>>
+    $uf_v := dev.upload(&vbuf, 0, &vbytes) >>>
+    _ := uf_v.wait() >>>
+
+    $ind_bytes := []u8{}
+    push_u32_le($&ind_bytes, 3)
+    push_u32_le($&ind_bytes, 1)
+    push_u32_le($&ind_bytes, 0)
+    push_u32_le($&ind_bytes, 0)
+    $ind_buf := dev.buffer(16, gpu.BUFFER_INDIRECT) >>>
+    $uf_i := dev.upload(&ind_buf, 0, &ind_bytes) >>>
+    _ := uf_i.wait() >>>
+
+    $rt0 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COLOR_TARGET | gpu.TEX_SAMPLER}) >>>
+    $rt1 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COLOR_TARGET | gpu.TEX_SAMPLER}) >>>
+    $dtex := dev.texture_2d(gpu.Texture2DDesc{format: gpu.DEPTH32_FLOAT, width: 4, height: 4, levels: 1, usage: gpu.TEX_DEPTH_STENCIL_TARGET}) >>>
+
+    $boost_u := []u8{}
+    push_u32_le($&boost_u, 30)
+    push_u32_le($&boost_u, 0)
+    push_u32_le($&boost_u, 0)
+    push_u32_le($&boost_u, 0)
+
+    $cmd3 := dev.command_encoder() >>>
+    $rp := cmd3.begin_render(
+        &[gpu.color_target_clear(rt0.id(), 0.0, 0.0, 0.0, 1.0),
+          gpu.color_target_clear(rt1.id(), 0.0, 0.0, 0.0, 1.0)],
+        &gpu.DepthTargetInfo{texture_id: dtex.id(), load_op: gpu.LOAD_CLEAR, store_op: gpu.STORE_DONT_CARE, clear_depth: 0.0},
+        true
+    ) >>>
+    _ := rp.bind_pipeline(&gp) >>>
+    _ := rp.set_viewport(0.0, 0.0, 4.0, 4.0, 0.0, 1.0) >>>
+    _ := rp.bind_vertex_buffer(0, &vbuf, 0) >>>
+    _ := rp.push_vertex_uniform(0, &boost_u) >>>
+    _ := rp.draw_indirect(&ind_buf, 0, 1) >>>
+    _ := rp.end() >>>
+    $f3 := cmd3.submit() >>>
+    _ := f3.wait() >>>
+
+    $rb_rt0 := dev.download_texture(&rt0, 0) >>>
+    $px0 := []u8{}
+    px0.resize_zero(64)
+    _ := rb_rt0.read($&px0) >>>
+    $rb_rt1 := dev.download_texture(&rt1, 0) >>>
+    $px1 := []u8{}
+    px1.resize_zero(64)
+    _ := rb_rt1.read($&px1) >>>
+    println("MRT rt0[0..3]=(" + str(int(px0[0])) + "," + str(int(px0[1])) + "," + str(int(px0[2])) + "," + str(int(px0[3])) + ") rt1[0..3]=(" + str(int(px1[0])) + "," + str(int(px1[1])) + "," + str(int(px1[2])) + "," + str(int(px1[3])) + ")")
+    assert(int(px0[0]) >= 48 && int(px0[0]) <= 52 && int(px0[1]) >= 198 && int(px0[1]) <= 202 && int(px0[2]) >= 38 && int(px0[2]) <= 42 && px0[3] == u8(255))
+    assert(int(px1[0]) >= 203 && int(px1[0]) <= 207 && int(px1[1]) >= 198 && int(px1[1]) <= 202 && int(px1[2]) >= 62 && int(px1[2]) <= 66 && px1[3] == u8(255))
+    println("[PASS] nexus-style MRT (2 targets) + Reverse-Z Depth32 + Reversed Vertex Slot 30 + draw_indirect")
+
+    // 5. Window Swapchain Present (CAMetalLayer)
+    $w := window.open(&window.Options{
+        title: "xudl Metal Swapchain Test", width: 320, height: 240,
+        resizable: true, high_pixel_density: true, hidden: true, borderless: false, always_on_top: false
+    }) >>>
+    $sw := dev.swapchain(&w, gpu.PRESENT_VSYNC) >>>
+    assert(sw.format == gpu.BGRA8_UNORM)
+    $cmd4 := dev.command_encoder() >>>
+    tex_id := cmd4.acquire_swapchain(&sw) >>>
+    $rp4 := cmd4.begin_render(
+        &[gpu.color_target_clear(tex_id, 0.1, 0.4, 0.8, 1.0)],
+        &gpu.DepthTargetInfo{texture_id: 0, load_op: gpu.LOAD_DONT_CARE, store_op: gpu.STORE_DONT_CARE, clear_depth: 1.0},
+        false
+    ) >>>
+    _ := rp4.end() >>>
+    $f4 := cmd4.submit() >>>
+    _ := f4.wait() >>>
+    _ := sw.close() >>>
+    _ := w.close() >>>
+    println("[PASS] Metal CAMetalLayer swapchain acquire + render + present + fence")
+
+    // 6. >4 KiB (8192 B) Uniform Push in Compute Pass
+    bigu_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct BigU { uint vals[2048]; };\nkernel void main0(constant BigU& u [[buffer(0)]], device uint* out_buf [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n    if (gid == 0u) { out_buf[0] = u.vals[0] + u.vals[2047]; }\n}\n"
+    $bigu_shd := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_COMPUTE, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(bigu_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 1, num_uniform_buffers: 1
+    }) >>>
+    $bigu_pipe := dev.compute_pipeline(&bigu_shd) >>>
+    $big_out := dev.buffer(4, gpu.BUFFER_COMPUTE_STORAGE_WRITE) >>>
+    $big_u := []u8{}
+    big_u.resize_zero(8192)
+    big_u[0] = u8(0xD2)
+    big_u[1] = u8(0x04) // 1234
+    last_off := 2047 * 4
+    big_u[last_off] = u8(0x2E)
+    big_u[last_off + 1] = u8(0x16) // 5678
+    $cmd_bu := dev.command_encoder() >>>
+    $kp_bu := cmd_bu.begin_compute() >>>
+    _ := kp_bu.bind_pipeline(&bigu_pipe) >>>
+    _ := kp_bu.push_uniform(0, &big_u) >>>
+    _ := kp_bu.bind_storage_buffer(0, &big_out) >>>
+    _ := kp_bu.dispatch(1, 1, 1, 1, 1, 1) >>>
+    _ := kp_bu.end() >>>
+    $f_bu := cmd_bu.submit() >>>
+    _ := f_bu.wait() >>>
+    $rb_bu := dev.download(&big_out, 0, 4) >>>
+    $bu_res := []u8{}
+    bu_res.resize_zero(4)
+    _ := rb_bu.read($&bu_res) >>>
+    assert(read_u32_le(&bu_res, 0) == 6912)
+    _ := big_out.close() >>>
+    println("[PASS] >4 KiB (8192 B) uniform ring push compute readback")
+
+    // 7. 4-Sampler Range Batching + Shadow-State Dedup + Indexed Draw + In-Flight Deferred Close + Cancel
+    t4_vs_src := "#include <metal_stdlib>\nusing namespace metal;\nstruct VIn { float2 pos [[attribute(0)]]; };\nstruct VOut { float4 pos [[position]]; };\nvertex VOut main0(VIn in [[stage_in]]) {\n    VOut o;\n    o.pos = float4(in.pos, 0.0f, 1.0f);\n    return o;\n}\n"
+    t4_fs_src := "#include <metal_stdlib>\nusing namespace metal;\nfragment float4 main0(texture2d<float> t0 [[texture(0)]], texture2d<float> t1 [[texture(1)]], texture2d<float> t2 [[texture(2)]], texture2d<float> t3 [[texture(3)]], sampler s0 [[sampler(0)]], sampler s1 [[sampler(1)]], sampler s2 [[sampler(2)]], sampler s3 [[sampler(3)]]) {\n    return float4(t0.sample(s0, float2(0.5f, 0.5f)).rgb + t1.sample(s1, float2(0.5f, 0.5f)).rgb + t2.sample(s2, float2(0.5f, 0.5f)).rgb + t3.sample(s3, float2(0.5f, 0.5f)).rgb, 1.0f);\n}\n"
+    $t4_vs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_VERTEX, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(t4_vs_src), num_samplers: 0, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $t4_fs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.STAGE_FRAGMENT, format: gpu.SHADER_MSL, entrypoint: "main0",
+        code: str_to_u8(t4_fs_src), num_samplers: 4, num_storage_textures: 0,
+        num_storage_buffers: 0, num_uniform_buffers: 0
+    }) >>>
+    $t4_gp := dev.graphics_pipeline(&gpu.GraphicsPipelineDesc{
+        vertex_shader: t4_vs.id(),
+        fragment_shader: t4_fs.id(),
+        vertex_buffers: [gpu.VertexBufferDesc{slot: 0, pitch: 8, instance_step: false}],
+        vertex_attrs: [gpu.VertexAttrDesc{location: 0, buffer_slot: 0, format: gpu.VTX_F32X2, offset: 0}],
+        color_targets: [gpu.ColorTargetDesc{format: gpu.RGBA8_UNORM, blend_mode: gpu.BLEND_NONE}],
+        has_depth: false, depth_format: gpu.DEPTH32_FLOAT, depth_test: false, depth_write: false,
+        depth_compare: gpu.CMP_ALWAYS, topology: gpu.PRIM_TRIANGLE_LIST,
+        cull_mode: gpu.CULL_NONE, front_face: gpu.FRONT_CCW
+    }) >>>
+    $t0 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 2, height: 2, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $t1 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 2, height: 2, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $t2 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 2, height: 2, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $t3 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 2, height: 2, levels: 1, usage: gpu.TEX_SAMPLER}) >>>
+    $pt0 := []u8{}
+    $pt1 := []u8{}
+    $pt2 := []u8{}
+    $pt3 := []u8{}
+    for _i in 0:4 {
+        pt0.push(u8(40))
+        pt0.push(u8(0))
+        pt0.push(u8(0))
+        pt0.push(u8(255))
+        pt1.push(u8(0))
+        pt1.push(u8(80))
+        pt1.push(u8(0))
+        pt1.push(u8(255))
+        pt2.push(u8(0))
+        pt2.push(u8(0))
+        pt2.push(u8(120))
+        pt2.push(u8(255))
+        pt3.push(u8(20))
+        pt3.push(u8(20))
+        pt3.push(u8(20))
+        pt3.push(u8(255))
+    }
+    $ut0 := dev.upload_texture(&t0, 0, &pt0) >>>
+    _ := ut0.wait() >>>
+    $ut1 := dev.upload_texture(&t1, 0, &pt1) >>>
+    _ := ut1.wait() >>>
+    $ut2 := dev.upload_texture(&t2, 0, &pt2) >>>
+    _ := ut2.wait() >>>
+    $ut3 := dev.upload_texture(&t3, 0, &pt3) >>>
+    _ := ut3.wait() >>>
+
+    $v4b := []u8{}
+    push_u32_le($&v4b, 0xBF800000)
+    push_u32_le($&v4b, 0xBF800000)
+    push_u32_le($&v4b, 0x40400000)
+    push_u32_le($&v4b, 0xBF800000)
+    push_u32_le($&v4b, 0xBF800000)
+    push_u32_le($&v4b, 0x40400000)
+    $v4_buf := dev.buffer(v4b.len, gpu.BUFFER_VERTEX) >>>
+    $uv4 := dev.upload(&v4_buf, 0, &v4b) >>>
+    _ := uv4.wait() >>>
+    $i4b := [u8(0), u8(0), u8(1), u8(0), u8(2), u8(0)]
+    $i4_buf := dev.buffer(6, gpu.BUFFER_INDEX) >>>
+    $ui4 := dev.upload(&i4_buf, 0, &i4b) >>>
+    _ := ui4.wait() >>>
+    $rt4 := dev.texture_2d(gpu.Texture2DDesc{format: gpu.RGBA8_UNORM, width: 4, height: 4, levels: 1, usage: gpu.TEX_COLOR_TARGET | gpu.TEX_SAMPLER}) >>>
+
+    // Cancelled command encoder with bound index buffer
+    $cmd_cancel := dev.command_encoder() >>>
+    $rp_cancel := cmd_cancel.begin_render(
+        &[gpu.color_target_clear(rt4.id(), 0.0, 0.0, 0.0, 1.0)],
+        &gpu.DepthTargetInfo{texture_id: 0, load_op: gpu.LOAD_DONT_CARE, store_op: gpu.STORE_DONT_CARE, clear_depth: 1.0},
+        false
+    ) >>>
+    _ := rp_cancel.bind_pipeline(&t4_gp) >>>
+    _ := rp_cancel.bind_index_buffer(&i4_buf, 0, false) >>>
+    _ := rp_cancel.end() >>>
+    _ := cmd_cancel.cancel() >>>
+
+    $cmd5 := dev.command_encoder() >>>
+    $rp5 := cmd5.begin_render(
+        &[gpu.color_target_clear(rt4.id(), 0.0, 0.0, 0.0, 1.0)],
+        &gpu.DepthTargetInfo{texture_id: 0, load_op: gpu.LOAD_DONT_CARE, store_op: gpu.STORE_DONT_CARE, clear_depth: 1.0},
+        false
+    ) >>>
+    _ := rp5.bind_pipeline(&t4_gp) >>>
+    _ := rp5.set_viewport(0.0, 0.0, 4.0, 4.0, 0.0, 1.0) >>>
+    _ := rp5.set_scissor(0, 0, 4, 4) >>>
+    _ := rp5.bind_vertex_buffer(0, &v4_buf, 0) >>>
+    _ := rp5.bind_fragment_sampler(0, &t0, &samp) >>>
+    _ := rp5.bind_fragment_sampler(1, &t1, &samp) >>>
+    _ := rp5.bind_fragment_sampler(2, &t2, &samp) >>>
+    _ := rp5.bind_fragment_sampler(3, &t3, &samp) >>>
+    _ := rp5.draw(3, 0) >>>
+    // Redundant dedup + indexed draw
+    _ := rp5.bind_pipeline(&t4_gp) >>>
+    _ := rp5.set_viewport(0.0, 0.0, 4.0, 4.0, 0.0, 1.0) >>>
+    _ := rp5.set_scissor(0, 0, 4, 4) >>>
+    _ := rp5.bind_vertex_buffer(0, &v4_buf, 0) >>>
+    _ := rp5.bind_fragment_sampler(0, &t0, &samp) >>>
+    _ := rp5.bind_fragment_sampler(1, &t1, &samp) >>>
+    _ := rp5.bind_fragment_sampler(2, &t2, &samp) >>>
+    _ := rp5.bind_fragment_sampler(3, &t3, &samp) >>>
+    _ := rp5.bind_index_buffer(&i4_buf, 0, false) >>>
+    _ := rp5.draw_indexed(3, 0) >>>
+    _ := rp5.end() >>>
+    $f5 := cmd5.submit() >>>
+    _ := f5.wait() >>>
+    $rb4 := dev.download_texture(&rt4, 0) >>>
+    $px4 := []u8{}
+    px4.resize_zero(64)
+    _ := rb4.read($&px4) >>>
+    assert(int(px4[0]) >= 58 && int(px4[0]) <= 62 && int(px4[1]) >= 98 && int(px4[1]) <= 102 && int(px4[2]) >= 138 && int(px4[2]) <= 142 && px4[3] == u8(255))
+    println("[PASS] 4-sampler range batching + shadow dedup + indexed draw + cancel")
+
+    // 8. In-flight deferred buffer destruction before fence.wait()
+    $def_src := dev.buffer(256 * 4, gpu.BUFFER_COMPUTE_STORAGE_READ) >>>
+    $def_dst := dev.buffer(256 * 4, gpu.BUFFER_COMPUTE_STORAGE_WRITE) >>>
+    $udef := dev.upload(&def_src, 0, &in_bytes) >>>
+    _ := udef.wait() >>>
+    $cmd_def := dev.command_encoder() >>>
+    $kp_def := cmd_def.begin_compute() >>>
+    _ := kp_def.bind_pipeline(&cs_pipe) >>>
+    _ := kp_def.push_uniform(0, &unif) >>>
+    _ := kp_def.bind_storage_buffer(0, &def_src) >>>
+    _ := kp_def.bind_storage_buffer(1, &def_dst) >>>
+    _ := kp_def.dispatch(4, 1, 1, 64, 1, 1) >>>
+    _ := kp_def.end() >>>
+    $f_def := cmd_def.submit() >>>
+    _ := def_src.close() >>>
+    _ := f_def.wait() >>>
+    $rb_def := dev.download(&def_dst, 0, 4) >>>
+    $def_out := []u8{}
+    def_out.resize_zero(4)
+    _ := rb_def.read($&def_out) >>>
+    assert(read_u32_le(&def_out, 0) == 27)
+    _ := def_dst.close() >>>
+    println("[PASS] In-flight deferred buffer destruction before fence.wait()")
+
+    // 9. Multi-frame swapchain pacing (5 consecutive frames without per-frame wait)
+    $w2 := window.open(&window.Options{
+        title: "xudl Pacing Test", width: 256, height: 192,
+        resizable: false, high_pixel_density: true, hidden: true, borderless: false, always_on_top: false
+    }) >>>
+    $sw2 := dev.swapchain(&w2, gpu.PRESENT_IMMEDIATE) >>>
+    for fi in 0:5 {
+        $cmdp := dev.command_encoder() >>>
+        ptid := cmdp.acquire_swapchain(&sw2) >>>
+        $rpp := cmdp.begin_render(
+            &[gpu.color_target_clear(ptid, 0.2, 0.5, 0.7, 1.0)],
+            &gpu.DepthTargetInfo{texture_id: 0, load_op: gpu.LOAD_DONT_CARE, store_op: gpu.STORE_DONT_CARE, clear_depth: 1.0},
+            false
+        ) >>>
+        _ := rpp.end() >>>
+        $fp := cmdp.submit() >>>
+        if fi == 4 { _ := fp.wait() >>> }
+    }
+    _ := sw2.close() >>>
+    _ := w2.close() >>>
+    println("[PASS] Multi-frame swapchain pacing (5 frames immediate)")
+
+    dev.wait_idle() >>>
+    _ := dev.close()
+    if fails > 0 { << 1 }
+    println("ALL M3 METAL GPU TESTS PASSED")
+    << 0
+}
+
+fn main() int {
+    rc := run_tests() >>> (err) {
+        println("ERROR: " + err.msg())
+        << 1
+    }
+    << rc
+}

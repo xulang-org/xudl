@@ -1,0 +1,54 @@
+@"github.com/xulang-org/xudl/core"
+
+#time
+
+pub fn ticks_ns() int {
+    << time.now()
+}
+
+pub fn ticks_ms() int {
+    ms := time.millisecond()
+    if ms <= 0 { << 0 }
+    << time.now() / ms
+}
+
+pub fn sleep_ms(ms int) {
+    if ms <= 0 { << }
+    time.sleep(ms * time.millisecond())
+}
+
+pub struct FramePacer {
+    last_ns int
+    frame_count int
+    accum_ns int
+    fps f64
+}
+
+pub fn frame_pacer_new() FramePacer {
+    << FramePacer{
+        last_ns: ticks_ns(),
+        frame_count: 0,
+        accum_ns: 0,
+        fps: 0.0
+    }
+}
+
+// Advances the pacer and returns delta seconds since last tick.
+pub fn (p $&FramePacer) tick() f64 {
+    now := ticks_ns()
+    $dt := now - p.last_ns
+    if dt < 0 { dt = 0 }
+    p.last_ns = now
+    p.frame_count += 1
+    p.accum_ns += dt
+    if p.accum_ns >= time.second() {
+        p.fps = f64(p.frame_count) * (f64(time.second()) / f64(p.accum_ns))
+        p.frame_count = 0
+        p.accum_ns = 0
+    }
+    << f64(dt) / f64(time.second())
+}
+
+pub fn (p &FramePacer) current_fps() f64 {
+    << p.fps
+}

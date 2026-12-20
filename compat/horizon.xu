@@ -1,0 +1,182 @@
+@"github.com/xulang-org/xudl/compat"
+
+audio #"github.com/xulang-org/xudl/audio"
+events #"github.com/xulang-org/xudl/events"
+surface #"github.com/xulang-org/xudl/surface"
+win #"github.com/xulang-org/xudl/window"
+
+// Drop-in pure-Xu desktop host adapter matching `horizon/platform/desktop.xu`.
+// Replaces SDL3 window, RGBA surface presentation, clipboard, system/RGBA cursors,
+// borderless HitTest, min/max size, LiveResize callbacks, and audio playback.
+
+pub struct HorizonDesktopHost {
+    pub win win.Window
+    pub aud audio.Stream
+    pub fb_w int
+    pub fb_h int
+    pub last_title string
+}
+
+pub fn horizon_open(title string, width int, height int, bordered bool, resizable bool) HorizonDesktopHost {
+    w := win.open(&win.Options{
+        title: title + "",
+        width: width,
+        height: height,
+        resizable: resizable,
+        high_pixel_density: true,
+        hidden: false,
+        borderless: !bordered,
+        always_on_top: false
+    }) >>>
+    st := w.state() >>>
+    << HorizonDesktopHost{
+        win: w,
+        aud: audio.empty_stream(),
+        fb_w: st.pixel_width,
+        fb_h: st.pixel_height,
+        last_title: title + ""
+    }
+}
+
+pub fn horizon_open_hidden(title string, width int, height int, bordered bool, resizable bool) HorizonDesktopHost {
+    w := win.open(&win.Options{
+        title: title + "",
+        width: width,
+        height: height,
+        resizable: resizable,
+        high_pixel_density: true,
+        hidden: true,
+        borderless: !bordered,
+        always_on_top: false
+    }) >>>
+    st := w.state() >>>
+    << HorizonDesktopHost{
+        win: w,
+        aud: audio.empty_stream(),
+        fb_w: st.pixel_width,
+        fb_h: st.pixel_height,
+        last_title: title + ""
+    }
+}
+
+pub fn (h $&HorizonDesktopHost) present_rgba(pixels &[]u8, w int, h_px int) int {
+    h.fb_w = w
+    h.fb_h = h_px
+    << surface.present_rgba(&h.win, pixels, w, h_px) >>>
+}
+
+pub fn (h &HorizonDesktopHost) pump() int {
+    << win.pump() >>>
+}
+
+pub fn (h &HorizonDesktopHost) pending_events() int {
+    << h.win.pending_events() >>>
+}
+
+pub fn (h &HorizonDesktopHost) poll() events.Event {
+    << h.win.poll()
+}
+
+pub fn (h &HorizonDesktopHost) state() win.State {
+    << h.win.state() >>>
+}
+
+pub fn (h $&HorizonDesktopHost) set_title(title string) int {
+    if title == h.last_title { << 0 }
+    h.last_title = title + ""
+    << h.win.set_title(title) >>>
+}
+
+pub fn (h &HorizonDesktopHost) resize(w int, h_px int) int {
+    << h.win.resize(w, h_px) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_min_size(min_w int, min_h int) int {
+    << h.win.set_min_size(min_w, min_h) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_max_size(max_w int, max_h int) int {
+    << h.win.set_max_size(max_w, max_h) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_bordered(bordered bool) int {
+    << h.win.set_bordered(bordered) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_resizable(resizable bool) int {
+    << h.win.set_resizable(resizable) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_hit_test(titlebar_h int, resize_border int, drag_exclude_right int, enabled bool) int {
+    << h.win.set_hit_test_margins(&win.HitTestMargins{
+        titlebar_height: titlebar_h,
+        resize_border: resize_border,
+        drag_exclude_right: drag_exclude_right,
+        enabled: enabled
+    }) >>>
+}
+
+pub fn (h &HorizonDesktopHost) set_live_resize(cb c_ptr, userdata c_ptr) int {
+    << h.win.set_live_resize_callback(cb, userdata) >>>
+}
+
+pub fn (h &HorizonDesktopHost) minimize() int { << h.win.minimize() >>> }
+pub fn (h &HorizonDesktopHost) maximize() int { << h.win.maximize() >>> }
+pub fn (h &HorizonDesktopHost) restore() int { << h.win.restore() >>> }
+pub fn (h &HorizonDesktopHost) raise() int { << h.win.raise() >>> }
+
+pub fn (h &HorizonDesktopHost) clipboard_get() string { << win.clipboard_text() }
+pub fn (h &HorizonDesktopHost) clipboard_set(text string) int { << win.set_clipboard_text(text) >>> }
+
+pub fn (h &HorizonDesktopHost) set_cursor_system(kind int) int { << win.set_cursor(kind) >>> }
+pub fn (h &HorizonDesktopHost) set_cursor_visible(visible bool) int { << win.set_cursor_visible(visible) >>> }
+pub fn (h &HorizonDesktopHost) set_cursor_rgba(pixels &[]u8, w int, h_px int, hot_x int, hot_y int) int {
+    << win.set_custom_cursor(pixels, w, h_px, hot_x, hot_y) >>>
+}
+
+pub fn (h $&HorizonDesktopHost) open_audio(rate int, channels int, force_dummy bool) int {
+    _ := h.close_audio() >>>
+    spec := audio.Spec{sample_rate: rate, channels: channels, format: audio.FORMAT_PCM16}
+    if force_dummy {
+        h.aud = audio.open_dummy_playback(spec) >>>
+    } else {
+        h.aud = audio.open_playback(spec) >>>
+    }
+    _ := h.aud.pause(false) >>>
+    << 0
+}
+
+pub fn (h &HorizonDesktopHost) submit_audio_pcm16(samples &[]i16) int {
+    if !h.aud.is_open() { << 0 }
+    << h.aud.submit_pcm16(samples) >>>
+}
+
+pub fn (h &HorizonDesktopHost) pause_audio(paused bool) int {
+    if !h.aud.is_open() { << 0 }
+    << h.aud.pause(paused) >>>
+}
+
+pub fn (h &HorizonDesktopHost) clear_audio() int {
+    if !h.aud.is_open() { << 0 }
+    << h.aud.clear() >>>
+}
+
+pub fn (h &HorizonDesktopHost) queued_audio_frames() int {
+    if !h.aud.is_open() { << 0 }
+    << h.aud.queued_frames() >>>
+}
+
+pub fn (h $&HorizonDesktopHost) close_audio() int {
+    if h.aud.is_open() {
+        h.aud = audio.empty_stream()
+    }
+    << 0
+}
+
+pub fn (h $&HorizonDesktopHost) close() int {
+    _ := h.close_audio() >>>
+    if h.win.id() > 0 {
+        h.win = win.empty_window()
+    }
+    << 0
+}

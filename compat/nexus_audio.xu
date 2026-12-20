@@ -1,0 +1,211 @@
+@"github.com/xulang-org/xudl/compat"
+
+audio #"github.com/xulang-org/xudl/audio"
+be #"github.com/xulang-org/xudl/backend"
+core #"github.com/xulang-org/xudl/core"
+#errors
+#ffi
+#os
+
+// Drop-in pure-Xu replacement for `nexus/platform/sdl_audio/mod.xu`
+// (eliminates `nexus_audio.xulib` and C `native/audio.c`).
+// Supports up to 16 concurrent audio streams indexed by 1..16 handle IDs.
+
+const NX_AUD_SLOT = "github.com/xulang-org/xudl/compat/nexus_audio"
+const NX_MAX_HANDLES = 16
+const NX_ERR_CAP = 512
+
+// Slot layout:
+// 0: initialized i64
+// 8..135: 16 x i64 backend stream IDs (0 = unused)
+// 136..263: 16 x i64 rate
+// 264: last error length i64
+// 272..783: last error UTF-8 bytes
+const NX_OFF_INIT = 0
+const NX_OFF_IDS = 8
+const NX_OFF_RATES = 136
+const NX_OFF_ERR_LEN = 264
+const NX_OFF_ERR_BUF = 272
+const NX_BLOB_SIZE = 800
+
+fn nx_blob() c_ptr {
+    unsafe { << ffi.process_slot_get_or_alloc(&NX_AUD_SLOT, NX_BLOB_SIZE) }
+}
+
+fn nx_set_err(msg string) int {
+    b := nx_blob()
+    if ffi.is_null(b) { << -1 }
+    unsafe {
+        $n := msg.len
+        if n > NX_ERR_CAP - 1 { n = NX_ERR_CAP - 1 }
+        ffi.write_i64(b, NX_OFF_ERR_LEN, n)
+        for i in 0:n {
+            ffi.write_u8(b, NX_OFF_ERR_BUF + i, u8(msg[i]))
+        }
+        ffi.write_u8(b, NX_OFF_ERR_BUF + n, u8(0))
+    }
+    << -1
+}
+
+fn nx_capture_backend_err(prefix string) int {
+    msg := core.take_error()
+    if msg.len == 0 { << nx_set_err(prefix) }
+    << nx_set_err(msg)
+}
+
+fn nx_lookup(handle int) int {
+    if handle < 1 || handle > NX_MAX_HANDLES { << 0 }
+    b := nx_blob()
+    if ffi.is_null(b) { << 0 }
+    unsafe { << ffi.read_i64(b, NX_OFF_IDS + (handle - 1) * 8) }
+}
+
+pub fn raw_error_len() int {
+    b := nx_blob()
+    if ffi.is_null(b) { << 0 }
+    unsafe { << ffi.read_i64(b, NX_OFF_ERR_LEN) }
+}
+
+pub fn raw_error_byte(index int) int {
+    b := nx_blob()
+    if ffi.is_null(b) { << 0 }
+    unsafe {
+        n := ffi.read_i64(b, NX_OFF_ERR_LEN)
+        if index < 0 || index >= n { << 0 }
+        << int(ffi.read_u8(b, NX_OFF_ERR_BUF + index))
+    }
+}
+
+fn nx_open_impl(rate int, force_dummy bool) int {
+    if rate < 8000 || rate > 192000 {
+        << nx_set_err("invalid sample rate")
+    }
+    b := nx_blob()
+    if ffi.is_null(b) { << nx_set_err("out of memory") }
+    $slot := -1
+    unsafe {
+        for i in 0:NX_MAX_HANDLES {
+            if ffi.read_i64(b, NX_OFF_IDS + i * 8) == 0 {
+                slot = i
+                <-
+            }
+        }
+    }
+    if slot < 0 {
+        << nx_set_err("audio handle table full (max 16)")
+    }
+    $use_dummy := force_dummy
+    if !use_dummy {
+        $drv := os.getenv("XU_AUDIO_DRIVER")
+        if drv == "" { drv = os.getenv("XUDL_AUDIO_DRIVER") }
+        if drv == "dummy" {
+            use_dummy = true
+        } else if drv != "" {
+            << nx_set_err("unsupported audio driver: " + drv)
+        }
+    }
+    core.clear_error()
+    be_id := be.be_audio_open(rate, 2, audio.FORMAT_PCM16, use_dummy)
+    if be_id <= 0 {
+        << nx_capture_backend_err("failed to open playback device")
+    }
+    unsafe {
+        ffi.write_i64(b, NX_OFF_IDS + slot * 8, be_id)
+        ffi.write_i64(b, NX_OFF_RATES + slot * 8, rate)
+    }
+    << slot + 1
+}
+
+pub fn raw_open(rate int) int {
+    << nx_open_impl(rate, false)
+}
+
+pub fn raw_open_dummy(rate int) int {
+    << nx_open_impl(rate, true)
+}
+
+pub fn raw_close(handle int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << 0 }
+    b := nx_blob()
+    unsafe {
+        ffi.write_i64(b, NX_OFF_IDS + (handle - 1) * 8, 0)
+        ffi.write_i64(b, NX_OFF_RATES + (handle - 1) * 8, 0)
+    }
+    rc := be.be_audio_close(be_id)
+    if rc < 0 { << nx_capture_backend_err("close failed") }
+    << 0
+}
+
+pub fn raw_pause(handle int, paused int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << nx_set_err("invalid or closed handle") }
+    rc := be.be_audio_pause(be_id, paused != 0)
+    if rc < 0 { << nx_capture_backend_err("pause failed") }
+    << 0
+}
+
+pub fn raw_queued(handle int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << nx_set_err("invalid or closed handle") }
+    q := be.be_audio_queued_bytes(be_id)
+    if q < 0 { << nx_capture_backend_err("queued query failed") }
+    << q
+}
+
+pub fn raw_submit(handle int, samples &[]int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << nx_set_err("invalid or closed handle") }
+    if samples.len > audio.MAX_STREAM_SAMPLES {
+        << nx_set_err("sample batch exceeds MAX_STREAM_SAMPLES")
+    }
+    $pcm := []i16{}
+    pcm.reserve(samples.len)
+    for i in 0:samples.len {
+        $v := samples[i]
+        if v > 32767 { v = 32767 }
+        if v < -32768 { v = -32768 }
+        pcm.push(i16(v))
+    }
+    rc := be.be_audio_submit_pcm16(be_id, &pcm)
+    if rc < 0 { << nx_capture_backend_err("submit failed") }
+    << 0
+}
+
+pub fn raw_clear(handle int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << nx_set_err("invalid or closed handle") }
+    rc := be.be_audio_clear(be_id)
+    if rc < 0 { << nx_capture_backend_err("clear failed") }
+    << 0
+}
+
+pub fn raw_driver_len(handle int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << 0 }
+    << be.be_audio_driver_name(be_id).len
+}
+
+pub fn raw_driver_byte(handle int, index int) int {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << 0 }
+    d := be.be_audio_driver_name(be_id)
+    if index < 0 || index >= d.len { << 0 }
+    << int(d[index])
+}
+
+pub fn driver_name(handle int) string {
+    be_id := nx_lookup(handle)
+    if be_id <= 0 { << "" }
+    << be.be_audio_driver_name(be_id)
+}
+
+pub fn checked(status int) int {
+    if status >= 0 { << status }
+    $message := "nexus audio device: "
+    n := raw_error_len()
+    for i in 0:n {
+        message = message + string_from_byte(raw_error_byte(i))
+    }
+    >> errors.new(message)
+}
