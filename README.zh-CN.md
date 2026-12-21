@@ -39,6 +39,11 @@ make build-targets
 - [生态迁移指南](docs/ECOSYSTEM_MIGRATION.md) — 将 `xu`、`horizon`、`xum` 与 `nexus`（包括退役 `nexus_audio.xulib` 和 `libSDL3`）切换至 `xudl` 的分步说明。
 - [生态切换冒烟测试](examples/ecosystem_switch_smoke.xu) — 单二进制端到端冒烟测试，覆盖全目标平台上的 `horizon` 桌面宿主、`xum` 无头 GPU 计算、`nexus` 3D GPU + `compat/nexus_audio` 以及外设/系统查询。
 
+
+## 参考文献与致谢
+
+本仓库涉及的学术论文、技术规范与开放标准完整致谢清单见 [REFERENCES.md](REFERENCES.md)（每次正式发布前强制核对并更新）。
+
 ## 许可证
 
 本项目采用 [Xu Commercial License 1.0](LICENSE) 商业授权协议（个人学习、非商业与评估用途免费；任何商业、企业、生产环境使用及 AI/ML 训练与数据挖掘均需获取书面商业授权，详见 [xulang.org](https://xulang.org)）。

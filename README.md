@@ -39,6 +39,11 @@ make build-targets
 - [Ecosystem Migration Guide](docs/ECOSYSTEM_MIGRATION.md) — step-by-step instructions to switch `xu`, `horizon`, `xum`, and `nexus` (including retiring `nexus_audio.xulib` and `libSDL3`) to `xudl`.
 - [Ecosystem Switch Smoke](examples/ecosystem_switch_smoke.xu) — single-binary end-to-end smoke test covering `horizon` desktop host, `xum` headless GPU compute, `nexus` 3D GPU + `compat/nexus_audio`, and peripherals/sys queries across all targets.
 
+
+## References & Acknowledgments
+
+See [REFERENCES.md](REFERENCES.md) for the academic papers, technical specifications, and standards cited by this repository (audited and updated before every release).
+
 ## License
 
 Licensed under the [Xu Commercial License 1.0](LICENSE) (free for personal, non-commercial, and evaluation use; commercial, production, and AI/ML training uses require a separate written commercial license — see [xulang.org](https://xulang.org)).
